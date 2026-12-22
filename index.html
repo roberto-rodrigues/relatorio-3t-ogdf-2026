@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Relatório 3º Trimestre 2026 · OGDF</title>
+<meta name="description" content="Relatório do 3º trimestre de 2026 da Ouvidoria-Geral do Distrito Federal: 90.155 manifestações, prazos, satisfação e entregas.">
+<meta name="theme-color" content="#F6F4EE">
+
+<link href="assets/vendor/inter.css" rel="stylesheet">
+<script src="assets/vendor/d3.v7.min.js"></script>
+<script src="assets/vendor/three/three.classic.js"></script>
+<script src="assets/vendor/three/OrbitControls.classic.js"></script>
+<style>
+/* @MIRA:THEME:START */
+/* MIRA THEME: corporate-blue, variante clara
+   Azul profundo e ciano — pitch para empresas, bancos, governo. */
+:root {
+    --mira-primary: #264A8F;
+    --mira-crop: #3F7F63;
+    --mira-bg: #F6F4EE;
+    --mira-text: #1B2A41;
+    --mira-text-soft: rgba(27, 42, 65, 0.78);
+    --mira-text-softer: rgba(27, 42, 65, 0.70);
+    --mira-card-bg: rgba(255, 255, 255, 0.70);
+    --mira-card-border: rgba(27, 42, 65, 0.12);
+    --mira-glow-soft: rgba(38, 74, 143, 0.15);
+    --mira-glow-strong: rgba(38, 74, 143, 0.25);
+    --mira-icon-bg: rgba(38, 74, 143, 0.15);
+    --mira-icon-border: rgba(38, 74, 143, 0.30);
+    --mira-pill-bg: rgba(27, 42, 65, 0.04);
+    --mira-pill-border: rgba(27, 42, 65, 0.12);
+    --mira-stage-glow: rgba(38, 74, 143, 0.06);
+    --mira-accent-2: #17636A;
+    /* tons: o cheio é do que o título afirma; os claros são contexto */
+    --mira-tom-2: #365A9B;
+    --mira-tom-3: #4F71A9;
+    --mira-tom-4: #8FA5CB;
+    --mira-tom-5: #C3CEE0;
+    --mira-alert: #98354F;
+    /* tons de apoio das cenas 3D */
+    --mira-3d-texto-suave: rgba(27,42,65,.76);
+    --mira-3d-claro: #ffffff;
+    --mira-3d-luz-chao: #d9d4c6;
+    --mira-3d-roxo: #6B4A7E;
+    --mira-3d-ameixa: #4B3A6B;
+    --mira-3d-bola: #C49A74;
+    --mira-3d-ouro: #BFA06A;
+    --mira-3d-terra: #D3C6B4;
+    --mira-3d-metal: #8C97A8;
+    --mira-3d-trilho: #8995A8;
+    --mira-3d-fio: #6F7B8E;
+    --mira-3d-haste: #D3D8E2;
+    --mira-3d-ano-anterior: #AAB3C1;
+    --mira-3d-cinza: #C9CCD3;
+    --mira-3d-pedra: #E4E3DE;
+    --mira-3d-folha-suave: #A9C4B5;
+    --mira-3d-apoio-suave: #8FAEB0;
+    --mira-3d-apoio-claro: #9DB9BA;
+    --mira-3d-alerta-claro: #CDA9B2;
+    --mira-3d-apagado: #CDD3DE;
+    --mira-3d-apagado-2: #DDE3F2;
+    --mira-3d-apagado-3: #DDE3EC;
+    --mira-3d-vidro: #9FB4D8;
+    --mira-3d-parede: #F7F8FA;
+    --mira-3d-piso: #FDFDFB;
+    --mira-3d-papel: #FBFBF9;
+}
+
+
+/* ============================================================
+   MIRA — base.css
+   Estrutura compartilhada por todos os temas.
+   Os temas definem apenas as CSS variables (--mira-*).
+   ============================================================ */
+
+body {
+    background: var(--mira-bg);
+    min-height: 100vh;
+    color: var(--mira-text);
+    font-family: 'Inter', sans-serif;
+}
+
+.primary-color { color: var(--mira-primary); }
+.primary-bg { background: var(--mira-primary); }
+
+.glass-card {
+    background: var(--mira-card-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--mira-card-border);
+    box-shadow: 0 10px 30px var(--mira-glow-soft);
+    transition: all 0.3s ease;
+    border-radius: 0.75rem;
+}
+
+.glass-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px var(--mira-glow-strong);
+}
+
+.icon-hero {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    background: var(--mira-icon-bg);
+    border: 1px solid var(--mira-icon-border);
+}
+
+.attribute-pill {
+    background: var(--mira-pill-bg);
+    border: 1px solid var(--mira-pill-border);
+    transition: all 0.25s ease;
+    border-radius: 9999px;
+}
+
+.attribute-pill:hover {
+    background: var(--mira-icon-bg);
+    border-color: var(--mira-icon-border);
+    transform: translateY(-3px);
+}
+
+/* Palco de animação D3 — tamanho padrão do canvas */
+.anim-stage {
+    width: 100%;
+    height: clamp(400px, 60vh, 620px);
+    background: radial-gradient(circle at 50% 50%, var(--mira-stage-glow), transparent 70%);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+}
+
+.anim-stage svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.replay-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    background: var(--mira-pill-bg);
+    border: 1px solid var(--mira-pill-border);
+    color: var(--mira-text-soft);
+    border-radius: 9999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.replay-btn:hover {
+    background: var(--mira-icon-bg);
+    color: var(--mira-primary);
+}
+
+.text-soft { color: var(--mira-text-soft); }
+.text-softer { color: var(--mira-text-softer); }
+
+@keyframes mira-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.08); opacity: 0.85; }
+}
+
+@keyframes mira-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+@keyframes mira-gradient-shift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* @MIRA:THEME:END */
+
+/* ----------------------------------------------------------
+   A estrutura vem DEPOIS do bloco do tema de propósito: o
+   "npx mira-animator new --theme=..." troca só aquele bloco, e
+   o que está aqui embaixo precisa continuar valendo por cima do
+   que o tema trouxer.
+   ---------------------------------------------------------- */
+:root {
+    --accent: var(--mira-primary);
+    --bg: var(--mira-bg);
+    --ink: var(--mira-text);
+    --muted: var(--mira-text-soft);
+    --line: var(--mira-card-border);
+    /* quadro 16:9 que cabe inteiro na janela */
+    --fmt-w: min(100vw, calc(100vh * 16 / 9));
+    --fmt-h: calc(var(--fmt-w) * 9 / 16);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { background: var(--mira-bg); scroll-behavior: smooth; scroll-snap-type: y proximity; }
+/* sem barra de rolagem: ela roubaria largura do quadro e criaria
+   scroll horizontal em tela cheia. Navegue por seta ou roda. */
+html { scrollbar-width: none; overflow-x: hidden; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+
+body {
+    background: var(--mira-bg);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+body > section {
+    position: relative;
+    width: var(--fmt-w);
+    height: var(--fmt-h);
+    min-height: var(--fmt-h);
+    /* centraliza o quadro: em tela que não é 16:9 a sobra vira
+       faixa cinza acima e abaixo, nunca o slide seguinte */
+    margin: calc((100vh - var(--fmt-h)) / 2) 0;
+    scroll-margin-top: calc((100vh - var(--fmt-h)) / 2);
+    overflow: hidden;
+    background: var(--bg);
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    isolation: isolate;
+}
+
+/* DIRETIVA DA CAPA: o título do primeiro slide nunca quebra
+   deixando artigo ou preposição sozinho na linha de baixo. */
+body > section:first-of-type h1,
+body > section:first-of-type h2 { text-wrap: balance; }
+
+h1 { font-size: clamp(34px, 7.4vh, 72px); line-height: 1.02; letter-spacing: -.02em; font-weight: 800; }
+h2 { font-size: clamp(28px, 4.6vh, 46px); line-height: 1.1; letter-spacing: -.01em; font-weight: 800; }
+p  { font-size: clamp(15px, 2vh, 20px); line-height: 1.5; color: var(--muted); }
+.accent { color: var(--accent); }
+
+/* ---------- capa e encerramento: texto centrado no quadro ---------- */
+.slide-centro {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 50px;
+    text-align: center;
+}
+.slide-centro .marca {
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--mira-text-softer);
+}
+
+/* ---------- slide de conteúdo: título em cima, animação no resto ---------- */
+.slide-main {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 50px;              /* área segura */
+}
+/* o título fica POR CIMA do palco, que agora passa por baixo dele.
+   z-index 10 é o teto deste template; mira-draw e mira-edit vivem em
+   99998 e acima, e continuam por cima do título de propósito, senão
+   não daria para desenhar nem editar sobre ele. */
+.slide-main h2 {
+    flex: 0 0 auto;
+    margin-bottom: 14px;
+    text-align: center;
+    position: relative;
+    z-index: 10;
+}
+
+/* o palco: O QUADRO INTEIRO, de borda a borda.
+
+   `inset: 0` resolve contra a <section>, porque o .slide-main é
+   estático e a <section> é `position: relative`. Sair do fluxo é o
+   que faz o palco passar POR BAIXO do título em vez de começar
+   depois dele.
+
+   Os resets de fundo e raio não são enfeite. Quando o
+   "new --theme=..." injeta o base.css, ele traz `.anim-stage` com
+   altura fixa (clamp 400-620px), glow radial e cantos arredondados,
+   que é a linguagem de CARD. Aqui o palco É o slide: sem neutralizar
+   isso, o deck gerado sai com uma caixinha arredondada no meio, que
+   é exatamente o que este template existe para não ser. */
+.anim-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    background: none;
+    border-radius: 0;
+}
+.anim-stage svg { width: 100%; height: 100%; display: block; }
+
+
+/* ---------- Relatório OGDF: título com subtítulo, logo e fundo da capa ---------- */
+.slide-main .titulo { flex: 0 0 auto; text-align: center; position: relative; z-index: 10; margin-bottom: 10px; }
+.slide-main .titulo h2 { margin-bottom: 6px; }
+.slide-main .titulo p { font-size: clamp(14px, 2.1vh, 21px); }
+.slide-centro { position: relative; z-index: 5; }
+.placa-logo { background: #ffffff; border-radius: 16px; padding: clamp(10px, 1.6vh, 18px) clamp(16px, 2.4vh, 28px); box-shadow: 0 8px 28px rgba(27,42,65,.12); }
+.placa-logo img { display: block; height: clamp(44px, 8.5vh, 92px); width: auto; }
+
+/* ---------- versão 3D: tela, rótulos e arrasto ---------- */
+.anim-stage canvas.tela3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.anim-stage canvas.tela3d:active { cursor: grabbing; }
+.rotulos3d { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.rotulos3d > div { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.22; will-change: transform; color: var(--ink); }
+.rotulos3d > div > div { font-variant-numeric: tabular-nums; }
+body:not(.me-on):not(.md-on) .slide-centro, body:not(.me-on):not(.md-on) .slide-main .titulo { pointer-events: none; }
+.slide-centro a.link-painel { pointer-events: auto; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.slide-centro a.link-painel:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
+/* @MIRA:RESPONSIVE:START */
+/* ============================================================
+   MIRA — responsive.css  (camada de reflow mobile-first)
+   Objetivo: TODO slide 16:9 do Mira vira legível no celular em
+   retrato SEM arquivo mobile separado. O mesmo deck se reorganiza:
+   fontes encolhem, grids empilham, padding reduz, palcos escalam.
+
+   Estratégia: os decks nascem "desktop-first" (classes Tailwind com
+   tamanhos fixos: text-6xl, p-10, ...). Esta camada sobrescreve essas
+   classes abaixo de 640px. Usa !important de propósito — precisa
+   vencer o Tailwind CDN (injetado em runtime) em decks legados sem
+   reescrever o HTML. Os clamps têm teto ~= valor desktop, então em
+   telas largas nada muda; só encolhem no estreito.
+   ============================================================ */
+
+/* Guarda universal contra overflow horizontal (o "print cortado" no zap). */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
+
+@media (max-width: 640px) {
+
+  /* --- Tipografia fluida: encolhe títulos gigantes no celular --- */
+  .text-9xl { font-size: clamp(3rem, 12vw, 5rem)      !important; line-height: 1.05 !important; }
+  .text-8xl { font-size: clamp(2.75rem, 11vw, 4.5rem) !important; line-height: 1.06 !important; }
+  .text-7xl { font-size: clamp(2.25rem, 10vw, 3.75rem)!important; line-height: 1.08 !important; }
+  .text-6xl { font-size: clamp(2rem, 9vw, 3rem)       !important; line-height: 1.1  !important; }
+  .text-5xl { font-size: clamp(1.75rem, 8vw, 2.5rem)  !important; line-height: 1.12 !important; }
+  .text-4xl { font-size: clamp(1.5rem, 7vw, 2rem)     !important; line-height: 1.15 !important; }
+  .text-3xl { font-size: clamp(1.35rem, 6vw, 1.75rem) !important; line-height: 1.2  !important; }
+  .text-2xl { font-size: clamp(1.2rem, 5vw, 1.5rem)   !important; line-height: 1.25 !important; }
+  .text-xl  { font-size: clamp(1.05rem, 4.5vw, 1.25rem)!important; line-height: 1.3 !important; }
+
+  /* Títulos: quebram entre palavras; só partem uma palavra se ela sozinha
+     estourar a largura. Sem hyphens:auto — em PT ele hifena no meio
+     ("pode-rosas") e fica feio em título de display. */
+  h1, h2, h3 { overflow-wrap: break-word; }
+
+  /* --- Espaçamento: paddings de desktop sufocam o celular --- */
+  .p-12 { padding: 1.25rem !important; }
+  .p-10 { padding: 1.15rem !important; }
+  .p-8  { padding: 1.05rem !important; }
+  .px-12, .px-10 { padding-left: 1.15rem !important; padding-right: 1.15rem !important; }
+  .px-8 { padding-left: 1rem !important; padding-right: 1rem !important; }
+  .py-16 { padding-top: 2.5rem !important; padding-bottom: 2.5rem !important; }
+  .gap-8 { gap: 1rem !important; }
+  .gap-10, .gap-12 { gap: 1.25rem !important; }
+
+  /* --- Layout: seção de slide sempre alcançável pelo topo ---
+     min-h-screen + justify-center clipa o topo quando o conteúdo é
+     maior que a tela. No celular, ancora no topo e deixa rolar. */
+  .min-h-screen {
+    min-height: 100dvh !important;
+    height: auto !important;
+    padding-top: 2rem !important;
+    padding-bottom: 2rem !important;
+  }
+  .min-h-screen.justify-center,
+  .min-h-screen.items-center { justify-content: flex-start !important; }
+
+  /* --- Grids/flex de 2+ colunas empilham (redundante ao md: do
+         Tailwind, mas cobre grids sem breakpoint declarado). --- */
+  .grid-cols-2, .grid-cols-3, .grid-cols-4 { grid-template-columns: 1fr !important; }
+
+  /* --- Palco de animação (D3/SVG/canvas): nunca estoura a largura,
+         mantém proporção e encolhe a altura. --- */
+  .anim-stage {
+    max-width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+    min-height: 0 !important;
+  }
+
+  /* --- Tabelas: fonte menor + rolagem horizontal se precisar. --- */
+  table { font-size: 0.82rem !important; }
+  .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+
+  /* --- Controles flutuantes respeitam a safe-area do iPhone. --- */
+  #mira-next, #next-card {
+    bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+    right: max(1rem, env(safe-area-inset-right)) !important;
+    width: 44px !important; height: 44px !important;
+  }
+}
+/* @MIRA:RESPONSIVE:END */
+
+/* ---------- celular: cena em cima (ou ao lado), números em texto ---------- */
+.dados { display: none; }
+@media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
+  html { scroll-snap-type: none; scroll-padding-top: 0; }
+  body { overflow-x: clip; }
+  body > section { overflow: clip; }
+  body > section, body > section:first-of-type {
+    width: 100%; height: auto; min-height: 100vh; min-height: 100svh; margin: 0; scroll-margin-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: clamp(32px, 9.4vw, 60px); }
+  h2 { font-size: clamp(25px, 6.9vw, 44px); line-height: 1.14; text-wrap: balance; }
+  .slide-centro { padding: 32px 24px; }
+  .slide-centro p, .slide-centro .marca, .slide-main .titulo p { text-wrap: balance; }
+  h1 .accent { white-space: nowrap; }
+  .slide-centro .marca { letter-spacing: .14em; line-height: 1.6; }
+  .slide-main { height: auto; justify-content: center; gap: 18px; padding: 28px max(18px, env(safe-area-inset-right)) 28px max(18px, env(safe-area-inset-left)); }
+  .slide-main .titulo { margin: 0; }
+  .slide-main .titulo h2 { margin-bottom: 8px; }
+  .slide-main .titulo p { font-size: 16px; line-height: 1.4; }
+  .slide-main .anim-stage {
+    position: relative; inset: auto; flex: 0 0 auto; width: calc(100% + 24px); max-width: none !important; margin: 0 -12px;
+    height: auto !important; aspect-ratio: var(--ar, 1.78) !important; max-height: 46vh;
+  }
+  .slide-centro ~ .anim-stage, .anim-stage:first-child { aspect-ratio: auto !important; height: 100% !important; max-width: none !important; }
+  .rotulos3d { display: none; }
+
+  .dados { display: block; width: 100%; max-width: 620px; margin: 0 auto; color: var(--ink); font-size: 16px; line-height: 1.35; }
+  .dados > * + * { margin-top: 14px; }
+  .dados .chave { font-size: 16px; line-height: 1.35; color: var(--muted); display: flex; align-items: center; gap: 14px; }
+  .dados .chave strong { color: var(--accent); font-size: 38px; line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
+  .dados .chave.alerta strong, .dados .q { color: var(--mira-alert); }
+  .dados table { width: 100%; border-collapse: collapse; font-size: 16px !important; font-variant-numeric: tabular-nums; }
+  .dados th, .dados td { padding: 8px 0 8px 10px; text-align: right; vertical-align: top; font-weight: 500; }
+  .dados td { white-space: nowrap; }
+  .dados th:first-child { text-align: left; padding-left: 0; font-weight: 600; }
+  .dados thead th { font-size: 13px; color: var(--muted); font-weight: 600; padding-top: 0; }
+  .dados tbody tr { border-top: 1px solid var(--line); }
+  .dados tr.forte td, .dados tr.forte th { font-weight: 800; }
+  .dados small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .dados tbody th { position: relative; }
+  .dados tbody th.cor:first-child { padding-left: 19px; }
+  .dados i { position: absolute; left: 0; top: .78em; width: 11px; height: 11px; border-radius: 3px; }
+  .dados td.texto { white-space: normal; }
+  .dados .nota { font-size: 14px; line-height: 1.45; }
+  .dados h3 { font-size: 19px; color: var(--accent); }
+  .dados h3 + ul { margin-top: 6px; }
+  .dados ul { list-style: none; }
+  .dados li { padding: 8px 0; border-top: 1px solid var(--line); }
+  .dados ol { padding-left: 1.5em; }
+  .dados ol li { padding: 12px 0 12px 6px; font-size: 18px; }
+  .dados ol li::marker { color: var(--accent); font-weight: 800; }
+  .dados ol small { font-size: 16px; }
+}
+@media (orientation: portrait) and (max-width: 380px) {
+  .dados table { font-size: 15px !important; }
+  .dados th, .dados td { padding-left: 7px; }
+}
+/* celular deitado: cena à esquerda, título e números à direita */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
+  h1 { font-size: 40px; }
+  h2 { font-size: 24px; }
+  .slide-centro { gap: 12px; padding: 20px; }
+  .slide-main { display: grid; grid-template-columns: 46% 1fr; grid-template-rows: auto 1fr; column-gap: 22px; row-gap: 12px; align-items: start; padding-top: 18px; padding-bottom: 18px; }
+  .slide-main .titulo, .slide-main .titulo h2 { grid-column: 2; text-align: left; }
+  .slide-main .anim-stage { grid-column: 1; grid-row: 1 / 3; width: 100%; margin: 0; position: sticky; top: 18vh; align-self: start; margin-top: 14vh; max-height: 76vh; }
+  .slide-main .dados { grid-column: 2; }
+  .dados table, .dados .chave, .dados { font-size: 15px !important; }
+  .dados th, .dados td { padding-top: 5px; padding-bottom: 5px; }
+  .dados .chave strong { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+
+<section>
+    <div class="anim-stage"><svg id="bg-capa" preserveAspectRatio="xMidYMid slice"></svg></div>
+    <div class="slide-centro">
+        <div class="placa-logo"><img src="assets/logo-cgdf.png" alt="Controladoria-Geral do Distrito Federal, GDF"></div>
+        <span class="marca">Ouvidoria-Geral do Distrito Federal</span>
+        <h1>Relatório do <span class="accent">3º Trimestre</span> 2026</h1>
+        <p>Julho a setembro · Rede de Ouvidorias do DF (SIGO)</p>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>90.155 vozes: o DF falou <span class="accent">14,2% mais</span></h2>
+            <p>11.225 manifestações a mais que no 3º trimestre de 2025</p>
+        </div>
+                <div class="anim-stage"><svg id="st-vozes" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <p class="chave"><strong>+14,2%</strong> sobre 2025: 11.225 manifestações a mais</p><table><thead><tr><th scope="col">Período</th><th scope="col">2025</th><th scope="col">2026</th></tr></thead><tbody>
+                <tr class="forte"><th scope="row">3º trimestre</th><td>78.930</td><td>90.155</td></tr>
+            </tbody></table><table><thead><tr><th scope="col">Crescimento por mês</th><th scope="col">Variação</th></tr></thead><tbody>
+                <tr><th scope="row">Julho</th><td>+15,9%</td></tr>
+                <tr><th scope="row">Agosto</th><td>+17,9%</td></tr>
+                <tr><th scope="row">Setembro</th><td>+9,2%</td></tr>
+            </tbody></table>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Mais demanda, <span class="accent">menos folga no prazo</span></h2>
+            <p>Demanda +14,2%; respostas no prazo caíram de 97,8% para 93,0%</p>
+        </div>
+                <div class="anim-stage"><svg id="st-painel" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <table><thead><tr><th scope="col">Indicador</th><th scope="col">2025</th><th scope="col">2026</th><th scope="col">Variação</th></tr></thead><tbody>
+                <tr class="forte"><th scope="row">Manifestações</th><td>78.930</td><td>90.155</td><td>+14,2%</td></tr>
+                <tr><th scope="row">Tempo médio</th><td>9,1 dias</td><td>9,7 dias</td><td>+0,6 dia</td></tr>
+                <tr><th scope="row">No prazo</th><td>97,8%</td><td>93,0%</td><td>−4,8 p.p.</td></tr>
+                <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-alert)"></i>Fora do prazo</th><td>2,2%</td><td>7,0%</td><td>+4,8 p.p.</td></tr>
+            </tbody></table>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Reclamações cresceram 21,7%; <span class="accent">o resto encolheu</span></h2>
+            <p>75.016 reclamações, 83% de tudo que chegou</p>
+        </div>
+                <div class="anim-stage"><svg id="st-horta" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <table><thead><tr><th scope="col">Tipo</th><th scope="col">2025</th><th scope="col">2026</th><th scope="col">Variação</th></tr></thead><tbody>
+                <tr class="forte"><th scope="row">Reclamação</th><td>61.656</td><td>75.016</td><td>+21,7%</td></tr>
+                <tr><th scope="row">Solicitação</th><td>7.601</td><td>6.559</td><td>−13,7%</td></tr>
+                <tr><th scope="row">Elogio</th><td>5.657</td><td>5.368</td><td>−5,1%</td></tr>
+                <tr><th scope="row">Denúncia</th><td>2.757</td><td>2.570</td><td>−6,8%</td></tr>
+                <tr><th scope="row">Informação</th><td>835</td><td>436</td><td>−47,8%</td></tr>
+                <tr><th scope="row">Sugestão</th><td>424</td><td>206</td><td>−51,4%</td></tr>
+            </tbody></table><p class="nota">Plantas na mesma ordem da tabela. Tracejado: altura de 2025.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Fora do prazo: <span class="accent">de 2,2% para 7,0%</span></h2>
+            <p>Respostas entre 21 e 30 dias mais que triplicaram</p>
+        </div>
+                <div class="anim-stage"><svg id="st-esteira" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <p class="chave alerta"><strong>7,0%</strong> fora do prazo em 2026, contra 2,2% em 2025</p><table><thead><tr><th scope="col">Tempo de resposta</th><th scope="col">2025</th><th scope="col">2026</th></tr></thead><tbody>
+                <tr><th scope="row">Até 5 dias</th><td>39,8%</td><td>37,9%</td></tr>
+                <tr><th scope="row">6 a 20 dias</th><td>57,9%</td><td>55,0%</td></tr>
+                <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-alert)"></i>21 a 30 dias*</th><td>1,9%</td><td>6,8%</td></tr>
+                <tr><th scope="row">Mais de 30 dias</th><td>0,4%</td><td>0,4%</td></tr>
+            </tbody></table><p class="nota">* Denúncias de 21 a 30 dias estão dentro do prazo legal prorrogado.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Três secretarias concentram <span class="accent">47% da demanda</span></h2>
+            <p>Em 2025 eram 40,5%; o DETRAN lidera as autarquias</p>
+        </div>
+                <div class="anim-stage"><svg id="st-filas" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <p class="chave"><strong>47%</strong> da demanda em SES, DF Legal e SEE, contra 40,5% em 2025</p><table><thead><tr><th scope="col">Órgão</th><th scope="col">2025</th><th scope="col">2026</th><th scope="col">Variação</th></tr></thead><tbody>
+                <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>SES<small>agendamento de consultas</small></th><td>19.158</td><td>23.468</td><td>+22,5%</td></tr>
+                <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-tom-2)"></i>DF Legal<small>fiscalização de ambulantes</small></th><td>6.958</td><td>11.579</td><td>+66,4%</td></tr>
+                <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-tom-3)"></i>SEE<small>cartão uniforme escolar</small></th><td>5.861</td><td>7.302</td><td>+24,6%</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-3d-apoio-suave)"></i>DETRAN<small>autarquia; fiscalização de trânsito</small></th><td>4.301</td><td>6.127</td><td>+42,5%</td></tr>
+            </tbody></table><p class="nota">Na cena, as barras cinza são de 2025.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Saúde domina <span class="accent">8 das 10 regiões</span></h2>
+            <p>Plano Piloto lidera com 8.934 manifestações</p>
+        </div>
+                <div class="anim-stage"><svg id="st-cidade" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <p class="chave"><strong>8 de 10</strong> regiões têm Saúde como assunto principal</p><table><thead><tr><th scope="col">Região</th><th scope="col">Assunto principal</th><th scope="col">Total</th></tr></thead><tbody>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Plano Piloto</th><td class="texto">Saúde</td><td>8.934</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Ceilândia</th><td class="texto">Saúde</td><td>4.523</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-3d-apoio-claro)"></i>Taguatinga</th><td class="texto">Infraestrutura</td><td>3.901</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Samambaia</th><td class="texto">Saúde</td><td>2.405</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Gama</th><td class="texto">Saúde</td><td>2.215</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Santa Maria</th><td class="texto">Saúde</td><td>1.774</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-3d-alerta-claro)"></i>Guará</th><td class="texto">Segurança e cidadania</td><td>1.657</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Planaltina</th><td class="texto">Saúde</td><td>1.536</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Paranoá</th><td class="texto">Saúde</td><td>1.303</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Sobradinho</th><td class="texto">Saúde</td><td>1.072</td></tr>
+            </tbody></table>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>A satisfação caiu <span class="accent">nos seis índices</span></h2>
+            <p>Queda de 2 a 6 pontos percentuais entre 2025 e 2026</p>
+        </div>
+                <div class="anim-stage"><svg id="st-sopa" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <table><thead><tr><th scope="col">Índice</th><th scope="col">2025</th><th scope="col">2026</th><th scope="col">Queda</th></tr></thead><tbody>
+                <tr><th scope="row">Serviço de Ouvidoria</th><td>73%</td><td>69%</td><td><b class="q">−4 p.p.</b></td></tr>
+                <tr><th scope="row">Recomendação</th><td>72%</td><td>68%</td><td><b class="q">−4 p.p.</b></td></tr>
+                <tr><th scope="row">Atendimento</th><td>67%</td><td>61%</td><td><b class="q">−6 p.p.</b></td></tr>
+                <tr><th scope="row">Sistema</th><td>78%</td><td>73%</td><td><b class="q">−5 p.p.</b></td></tr>
+                <tr><th scope="row">Resposta</th><td>74%</td><td>72%</td><td><b class="q">−2 p.p.</b></td></tr>
+                <tr><th scope="row">Resolutividade</th><td>36%</td><td>30%</td><td><b class="q">−6 p.p.</b></td></tr>
+            </tbody></table><p class="nota">Balões na mesma ordem da tabela; o anel marca 2025. Em 2026 responderam 17,4% menos cidadãos (−682 por indicador), o que também pesa na queda.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Dois em cada três registros <span class="accent">chegam pela internet</span></h2>
+            <p>A internet passou de 63,1% para 65,6% dos registros</p>
+        </div>
+                <div class="anim-stage"><svg id="st-portas" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <p class="chave"><strong>65,6%</strong> dos registros chegam pela internet</p><table><thead><tr><th scope="col">Canal</th><th scope="col">2025</th><th scope="col">2026</th><th scope="col">Registros</th></tr></thead><tbody>
+                <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-primary)"></i>Internet</th><td>63,1%</td><td>65,6%</td><td>59.178</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-tom-4)"></i>Telefone 162</th><td>29,0%</td><td>27,2%</td><td>24.481</td></tr>
+                <tr><th scope="row" class="cor"><i style="background:var(--mira-tom-4)"></i>Presencial</th><td>7,6%</td><td>6,7%</td><td>6.067</td></tr>
+            </tbody></table><p class="nota">Em 2026, 86,8% das denúncias chegaram pela internet (em 2025, cerca de 85%).</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Mais demanda, <span class="accent">menos casos não resolvidos</span></h2>
+            <p>Quatro órgãos melhoraram mesmo recebendo mais</p>
+        </div>
+                <div class="anim-stage"><svg id="st-cesta" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <table><thead><tr><th scope="col">Não resolvidas</th><th scope="col">2025</th><th scope="col">2026</th><th scope="col">Demanda</th></tr></thead><tbody>
+                <tr><th scope="row">DF Legal</th><td>17,2%</td><td><b>11,7%</b></td><td>+66,4%</td></tr>
+                <tr><th scope="row">DETRAN</th><td>19,2%</td><td><b>14,5%</b></td><td>+42,5%</td></tr>
+                <tr><th scope="row">PMDF</th><td>9,4%</td><td><b>6,2%</b></td><td>+13,6%</td></tr>
+                <tr><th scope="row">NOVACAP</th><td>27,5%</td><td><b>19,2%</b></td><td>+2,0%</td></tr>
+            </tbody></table><p class="nota">Cestas na mesma ordem da tabela. Barra azul: 2026; marcador escuro: 2025.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Onde o prazo <span class="accent">esquentou</span></h2>
+            <p>Cinco focos para acompanhamento próximo</p>
+        </div>
+                <div class="anim-stage"><svg id="st-termo" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <table><thead><tr><th scope="col">Tempo médio, em dias</th><th scope="col">2025</th><th scope="col">2026</th></tr></thead><tbody>
+                <tr><th scope="row">CAESB<small>+7,0 p.p. não resolvidas</small></th><td>8,4</td><td><b class="q">13,6</b></td></tr>
+                <tr><th scope="row">FEPECS<small>prazo quase dobrou</small></th><td>9,0</td><td><b class="q">17,8</b></td></tr>
+                <tr><th scope="row">Riacho Fundo II<small>Administração Regional</small></th><td>9,0</td><td><b class="q">15,4</b></td></tr>
+                <tr><th scope="row">ADASA<small>+3,8 dias</small></th><td>10,0</td><td><b class="q">13,8</b></td></tr>
+                <tr><th scope="row">DER<small>+3,2 dias</small></th><td>8,6</td><td><b class="q">11,8</b></td></tr>
+            </tbody></table><p class="nota">Média da rede: 9,7 dias. Termômetros na mesma ordem da tabela; o anel marca 2025. E 6 das 10 Administrações Regionais mais demandadas responderam acima de 10 dias.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Sete picos que <span class="accent">fugiram do padrão</span></h2>
+            <p>Fiscalização comercial: 268 registros em uma semana</p>
+        </div>
+                <div class="anim-stage"><svg id="st-sismo" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <table><thead><tr><th scope="col">Assunto e semana do pico</th><th scope="col">Registros</th></tr></thead><tbody>
+                <tr><th scope="row">Obra em área pública comercial<small>13 a 19 jul</small></th><td>35</td></tr>
+                <tr class="forte"><th scope="row">Fiscalização em estabelecimento comercial<small>27 jul a 2 ago</small></th><td>268</td></tr>
+                <tr><th scope="row">Coagulopatias hereditárias<small>10 a 16 ago</small></th><td>23</td></tr>
+                <tr><th scope="row">Faixas de publicidade irregular<small>17 a 23 ago</small></th><td>19</td></tr>
+                <tr><th scope="row">Feiras agrícolas<small>7 a 13 set</small></th><td>19</td></tr>
+                <tr><th scope="row">Construção irregular em área pública<small>14 a 20 set</small></th><td>17</td></tr>
+                <tr><th scope="row">Visitação no zoológico<small>28 set a 4 out</small></th><td>30</td></tr>
+            </tbody></table><p class="nota">Picos na mesma ordem da tabela. Escala comprimida para os menores aparecerem.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>O que a OGDF <span class="accent">entregou no trimestre</span></h2>
+            <p>Rede fortalecida, inovação e reconhecimento</p>
+        </div>
+                <div class="anim-stage"><svg id="st-muro" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <h3>Rede fortalecida</h3><ul><li><b>1ª Reunião-Geral da Rede SIGO</b><small>diretrizes e resultados alinhados</small></li><li><b>A Voz da Rede, informativo da Rede SIGO</b><small>notícias e boas práticas</small></li></ul>
+            <h3>Inovação</h3><ul><li><b>Hackathon Desafio Participa DF</b><small>soluções para a participação social</small></li></ul>
+            <h3>Reconhecimento</h3><ul><li><b>Ouvidoria Day: A Ouvidoria em Cena</b><small>10º Prêmio Melhores Práticas</small></li><li><b>Prêmio RENOUV: Projeto Decisão Ágil</b><small>infográfico da Ouvidoria para a gestão</small></li></ul>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="slide-main">
+        <div class="titulo">
+            <h2>Três decisões para o <span class="accent">próximo trimestre</span></h2>
+            <p>O que a gestão pode fazer agora</p>
+        </div>
+                <div class="anim-stage"><svg id="st-rota" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div class="dados">
+            <ol><li><b>Monitorar de perto</b><small>SES, DF Legal, SEE e DETRAN concentram a alta da demanda</small></li><li><b>Levar boas práticas</b><small>de DF Legal, DETRAN, PMDF e NOVACAP aos órgãos em alerta</small></li><li><b>Ampliar a pesquisa</b><small>contatar o cidadão logo após a resposta</small></li></ol>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="anim-stage"><svg id="bg-fim" preserveAspectRatio="xMidYMid slice"></svg></div>
+    <div class="slide-centro">
+        <h2>A voz do cidadão <span class="accent">orienta a gestão</span></h2>
+        <p>Dados completos em <a class="link-painel" href="https://painel.ouv.df.gov.br" target="_blank" rel="noopener">painel.ouv.df.gov.br</a></p>
+        <div class="placa-logo"><img src="assets/logo-cgdf.png" alt="Controladoria-Geral do Distrito Federal, GDF"></div>
+        <span class="marca">Ouvidoria-Geral do DF · Controladoria-Geral do DF</span>
+    </div>
+</section>
+
+<script>
+/* ==============================================================
+   Cenas do Relatório 3º Trimestre 2026 (OGDF).
+   Cada slide é uma metáfora em loop (quadro em metaforas.md) e
+   os números reais do relatório aparecem como rótulos na cena.
+   Temperamento sereno: ciclos de 12 a 13 s com repouso.
+   ============================================================== */
+(function () {
+    'use strict';
+
+    function cor(nome, reserva) {
+        var v = getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+        return v || reserva;
+    }
+    var COR = {
+        marca: cor('--mira-primary', '#2F5BEA'),
+        acento: cor('--mira-accent-2', '#0A7C86'),
+        tinta: cor('--mira-text', '#1B2A41'),
+        fundo: cor('--mira-bg', '#F6F4EE'),
+        verde: cor('--mira-crop', '#1FA36B'),
+        claro: '#ffffff',
+        alerta: cor('--mira-alert', '#98354F'),            /* magenta da árvore do logo GDF */
+        roxo: '#8E3A9D',
+        suave: 'rgba(27,42,65,.74)',
+        fraco: 'rgba(27,42,65,.32)',
+        linha: 'rgba(27,42,65,.14)',
+        vidro: 'rgba(27,42,65,.04)'
+    };
+
+    /* ---------- regente: relógio zera quando o slide entra ---------- */
+    function reger(svgId, quadro) {
+        var svg = document.getElementById(svgId);
+        var slide = svg && svg.closest('section');
+        if (!slide || typeof IntersectionObserver !== 'function') {
+            d3.timer(function (ms) { quadro(ms); });
+            return;
+        }
+        var relogio = null, visivel = false;
+        d3.timer(function (ms) {
+            if (!visivel) { quadro(0); return; }
+            if (relogio === null) relogio = ms;
+            quadro(ms - relogio);
+        });
+        new IntersectionObserver(function (entradas) {
+            entradas.forEach(function (e) {
+                if (e.isIntersecting === visivel) return;
+                visivel = e.isIntersecting;
+                relogio = null;
+            });
+        }, { threshold: 0.6 }).observe(slide);
+    }
+
+    /* ---------- palco: quadro inteiro menos a faixa do título ---------- */
+    function palco(svgId) {
+        var svg = d3.select('#' + svgId);
+        if (svg.empty()) return null;
+        var caixa = svg.node().closest('.anim-stage');
+        var secao = caixa && caixa.closest ? caixa.closest('section') : null;
+        var titulo = secao && secao.querySelector
+            ? secao.querySelector('.slide-main .titulo, .slide-main h2, .slide-main h1')
+            : null;
+        var RESPIRO = 14;
+        var F = { W: 960, H: 540, topo: 0, alturaUtil: 540 };
+        F.vy = function (k) { return F.topo + F.alturaUtil * k; };
+        function casar() {
+            var r = caixa.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) F.H = Math.round(F.W * r.height / r.width);
+            svg.attr('viewBox', '0 0 ' + F.W + ' ' + F.H);
+            F.topo = 0;
+            if (titulo && r.height > 0) {
+                var t = titulo.getBoundingClientRect();
+                var basePx = Math.max(0, (t.bottom || 0) - (r.top || 0));
+                F.topo = Math.round(F.H * basePx / r.height) + RESPIRO;
+                F.topo = Math.min(F.topo, Math.round(F.H * 0.40));
+            }
+            /* margem segura de baixo: nada encosta na borda */
+            F.alturaUtil = F.H - F.topo - 22;
+        }
+        casar();
+        window.addEventListener('resize', casar);
+        svg.selectAll('*').remove();
+        return { svg: svg, F: F };
+    }
+
+    /* cena: constrói, registra no regente e reconstrói no resize */
+    function cena(svgId, construir) {
+        var p = palco(svgId); if (!p) return;
+        var quadro = construir(p.svg, p.F, svgId);
+        var espera = null;
+        window.addEventListener('resize', function () {
+            clearTimeout(espera);
+            espera = setTimeout(function () {
+                p.svg.selectAll('*').remove();
+                quadro = construir(p.svg, p.F, svgId);
+            }, 160);
+        });
+        reger(svgId, function (ms) { if (quadro) quadro(ms); });
+    }
+
+    /* ---------- ritmo de leitura ----------
+       A história corre a 75% da velocidade e, com todas as informações
+       na tela, para por 20 s antes de recomeçar. O movimento de fundo
+       segue o relógio normal, então a cena nunca congela. */
+    var VELOCIDADE = .75, PAUSA = 20000;
+    function ritmo(ms, ciclo, cheio) {
+        var ida = cheio / VELOCIDADE, m = ms % (ida + PAUSA + ciclo - cheio);
+        if (m < ida) return m * VELOCIDADE;
+        return m < ida + PAUSA ? cheio : cheio + m - ida - PAUSA;
+    }
+
+    /* ---------- utilitários ---------- */
+    function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+    function seg(t, a, b) { return cl((t - a) / (b - a)); }
+    function lerp(a, b, k) { return a + (b - a) * k; }
+    function num(v) { return Math.round(v).toLocaleString('pt-BR'); }
+    function dec(v, c) { return v.toFixed(c === undefined ? 1 : c).replace('.', ','); }
+    function sorte(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+    var eS = d3.easeSinInOut, eO = d3.easeCubicOut, eI = d3.easeQuadIn, eQ = d3.easeQuadInOut;
+    function T(g, x, y, s, o) {
+        o = o || {};
+        return g.append('text').attr('x', x).attr('y', y).text(s)
+            .attr('font-size', o.size || 14).attr('font-weight', o.peso || 500)
+            .attr('fill', o.cor || COR.tinta).attr('text-anchor', o.anc || 'middle')
+            .attr('font-family', 'Inter, system-ui, sans-serif')
+            .attr('letter-spacing', o.esp || 0);
+    }
+    function envelope(g, w, h, preenchimento, traco) {
+        var e = g.append('g');
+        e.append('rect').attr('x', -w / 2).attr('y', -h / 2).attr('width', w).attr('height', h)
+            .attr('rx', 2.5).attr('fill', preenchimento);
+        e.append('path').attr('d', 'M ' + (-w / 2 + 1.5) + ' ' + (-h / 2 + 1.5) + ' L 0 ' + (h * 0.12) + ' L ' + (w / 2 - 1.5) + ' ' + (-h / 2 + 1.5))
+            .attr('fill', 'none').attr('stroke', traco).attr('stroke-width', 1.6).attr('stroke-linejoin', 'round');
+        return e;
+    }
+
+    /* ==============================================================
+       CAPA E ENCERRAMENTO: bolhas da árvore do logo em deriva lenta
+       ============================================================== */
+    function deriva(svgId) {
+        cena(svgId, function (svg, F) {
+            var paleta = [COR.marca, COR.roxo, COR.alerta, '#5B2A86', COR.acento];
+            var bolhas = d3.range(14).map(function (i) {
+                return {
+                    x: F.W * sorte(i + 3), y: F.H * sorte(i + 41),
+                    r: 26 + 110 * sorte(i + 77), c: paleta[i % paleta.length],
+                    vx: (sorte(i + 9) - .5) * 14, vy: (sorte(i + 19) - .5) * 10, f: sorte(i + 5) * 6.28
+                };
+            });
+            var els = svg.append('g').selectAll('circle').data(bolhas).enter().append('circle')
+                .attr('r', function (d) { return d.r; }).attr('fill', function (d) { return d.c; })
+                .attr('opacity', .10);
+            return function (ms) {
+                var s = ms / 1000;
+                els.attr('cx', function (d) { return d.x + Math.sin(s * .12 + d.f) * d.vx * 4; })
+                   .attr('cy', function (d) { return d.y + Math.cos(s * .10 + d.f) * d.vy * 4; })
+                   .attr('opacity', function (d) { return .08 + .05 * Math.sin(s * .3 + d.f); });
+            };
+        });
+    }
+
+    /* ==============================================================
+       SLIDE 2 · Caixa de correspondência
+       Repouso: caixa vazia. Causa: cartas chegam pela fenda.
+       Transformação: o nível passa da marca de 2025 (78.930).
+       Consequência: 90.155, +14,2%. Recuperação: o carteiro esvazia.
+       ============================================================== */
+    function sVozes(svg, F, id) {
+        var g = svg.append('g');
+        var bx = F.W * .14, bw = F.W * .34, topo = F.vy(.16), base = F.vy(.97), bh = base - topo;
+        var MAX = 100000, ANT = 78930, ATUAL = 90155;
+        function yN(v) { return base - bh * v / MAX; }
+
+        var defs = svg.append('defs');
+        var clipNivel = defs.append('clipPath').attr('id', id + '-nivel').append('rect')
+            .attr('x', bx).attr('width', bw).attr('y', base).attr('height', 0);
+
+        g.append('rect').attr('x', bx).attr('y', topo).attr('width', bw).attr('height', bh).attr('rx', 12)
+            .attr('fill', COR.vidro).attr('stroke', COR.fraco).attr('stroke-width', 2);
+        /* tampa com fenda */
+        g.append('path').attr('d', 'M ' + (bx - 10) + ' ' + topo + ' L ' + (bx + bw * .38) + ' ' + topo +
+            ' M ' + (bx + bw * .62) + ' ' + topo + ' L ' + (bx + bw + 10) + ' ' + topo)
+            .attr('stroke', COR.suave).attr('stroke-width', 5).attr('stroke-linecap', 'round');
+
+        var pilha = g.append('g').attr('clip-path', 'url(#' + id + '-nivel)');
+        var nFaixas = 34, hf = bh / nFaixas;
+        for (var i = 0; i < nFaixas; i++) {
+            var rec = 6 + (i % 3) * 5;
+            pilha.append('rect').attr('x', bx + rec).attr('y', base - (i + 1) * hf + 1.5)
+                .attr('width', bw - rec * 2).attr('height', hf - 3).attr('rx', 2)
+                .attr('fill', i % 2 ? COR.marca : COR.acento).attr('opacity', i % 2 ? .55 : .35);
+        }
+
+        /* marca de 2025 */
+        var yAnt = yN(ANT);
+        var marca = g.append('g');
+        marca.append('line').attr('x1', bx - 14).attr('x2', bx + bw + 14).attr('y1', yAnt).attr('y2', yAnt)
+            .attr('stroke', COR.tinta).attr('stroke-width', 2).attr('stroke-dasharray', '7 6');
+        var rotAnt = T(marca, bx - 22, yAnt + 5, '2025: 78.930', { size: 14, anc: 'end', cor: COR.suave, peso: 600 });
+
+        /* cartas caindo */
+        var cartas = d3.range(14).map(function (i) {
+            var c = envelope(g, 30, 20, COR.marca, COR.claro);
+            return { el: c, t0: 1100 + i * 470, x: bx + bw * (.5 + (sorte(i) - .5) * .18) };
+        });
+
+        /* contador */
+        var cx = F.W * .73;
+        T(g, cx, F.vy(.08), '3º trimestre 2025', { size: 14, peso: 600, cor: COR.suave });
+        T(g, cx, F.vy(.08) + 34, '78.930', { size: 34, peso: 800, cor: COR.suave });
+        T(g, cx, F.vy(.30), '3º trimestre 2026', { size: 14, peso: 600, cor: COR.acento });
+        var valor = T(g, cx, F.vy(.30) + 66, '0', { size: 76, peso: 800 });
+        var ganho = g.append('g').attr('opacity', 0);
+        T(ganho, cx, F.vy(.64), '+14,2% sobre 2025', { size: 30, peso: 800, cor: COR.acento });
+        T(ganho, cx, F.vy(.64) + 26, '+11.225 manifestações', { size: 16, cor: COR.suave });
+        var meses = g.append('g').attr('opacity', 0);
+        [['julho', '+15,9%'], ['agosto', '+17,9%'], ['setembro', '+9,2%']].forEach(function (m, i) {
+            var x = cx + (i - 1) * 118;
+            T(meses, x, F.vy(.84), m[1], { size: 22, peso: 700 });
+            T(meses, x, F.vy(.84) + 22, m[0], { size: 14, cor: COR.suave });
+        });
+
+        var CICLO = 12600;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10300);
+            var enche = eS(seg(t, 1000, 7600)), esvazia = eI(seg(t, 10600, 11900));
+            var v = ATUAL * enche * (1 - esvazia);
+            var y = yN(v);
+            clipNivel.attr('y', y).attr('height', base - y);
+            valor.text(num(v));
+            pilha.attr('opacity', .9 + .1 * Math.sin(ms / 900));
+            var passou = v >= ANT;
+            marca.select('line').attr('stroke', passou ? COR.acento : COR.tinta);
+            rotAnt.attr('fill', passou ? COR.acento : COR.suave);
+            ganho.attr('opacity', seg(t, 7400, 8200) * (1 - seg(t, 10400, 10900)));
+            meses.attr('opacity', seg(t, 8300, 9100) * (1 - seg(t, 10400, 10900)));
+            cartas.forEach(function (c) {
+                var k = seg(t, c.t0, c.t0 + 900);
+                if (k <= 0 || k >= 1) { c.el.attr('opacity', 0); return; }
+                var y0 = F.vy(-.02), y1 = Math.max(topo + 14, y - 12);
+                var yy = lerp(y0, y1, eI(k));
+                c.el.attr('opacity', k > .85 ? (1 - k) / .15 : 1)
+                    .attr('transform', 'translate(' + c.x + ',' + yy + ') rotate(' + (sorte(c.t0) - .5) * 30 * (1 - k) + ')');
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 3 · Duas pias, 2025 e 2026
+       Torneira = demanda; ralo = capacidade de resposta; nível da
+       água = tempo médio (régua em dias); transbordo = fora do prazo.
+       Em 2026 a torneira abre mais (+14,2%), a água sobe de 9,1 para
+       9,7 dias e transborda mais (2,2% para 7,0%). O ralo abre, as
+       pias esvaziam e a história recomeça.
+       ============================================================== */
+    function sPia(svg, F, id) {
+        var g = svg.append('g');
+        var anos = [
+            { ano: '2025', dem: 78930, dias: 9.1, prazo: '97,8%', fora: 2.2, cx: F.W * .24, t0: 1000 },
+            { ano: '2026', dem: 90155, dias: 9.7, prazo: '93,0%', fora: 7.0, cx: F.W * .76, t0: 4800 }
+        ];
+        var bw = F.W * .25, rim = F.vy(.30), fundo = F.vy(.66), bh = fundo - rim, MAXD = 10;
+        var bandY = F.vy(.73), bandH = F.alturaUtil * .06, cano = F.vy(.08), bico = F.vy(.15);
+        function yD(d) { return fundo - bh * d / MAXD; }
+        var defs = svg.append('defs');
+        anos.forEach(function (a, i) {
+            var x0 = a.cx - bw / 2, x1 = a.cx + bw / 2;
+            var cuba = 'M ' + x0 + ' ' + rim + ' L ' + (x0 + 14) + ' ' + (fundo - 8) + ' Q ' + (x0 + 16) + ' ' + fundo + ' ' + (x0 + 26) + ' ' + fundo +
+                ' L ' + (x1 - 26) + ' ' + fundo + ' Q ' + (x1 - 16) + ' ' + fundo + ' ' + (x1 - 14) + ' ' + (fundo - 8) + ' L ' + x1 + ' ' + rim;
+            defs.append('clipPath').attr('id', id + '-cuba' + i).append('path').attr('d', cuba + ' Z');
+            T(g, x0, F.vy(.02) + 10, a.ano, { size: 26, peso: 800, anc: 'start', cor: i ? COR.acento : COR.suave });
+            /* torneira: cano, bico e registro */
+            g.append('rect').attr('x', a.cx - 68).attr('y', cano).attr('width', 75).attr('height', 14).attr('rx', 7).attr('fill', COR.suave);
+            g.append('rect').attr('x', a.cx - 7).attr('y', cano).attr('width', 14).attr('height', bico - cano).attr('rx', 5).attr('fill', COR.suave);
+            a.registro = g.append('rect').attr('x', a.cx - 58).attr('y', cano - 12).attr('width', 26).attr('height', 9).attr('rx', 4).attr('fill', COR.tinta);
+            T(g, a.cx + 18, cano + 6, num(a.dem), { size: 20, peso: 800, anc: 'start' });
+            T(g, a.cx + 18, cano + 23, 'manifestações', { size: 12, anc: 'start', cor: COR.suave });
+            a.jato = g.append('rect').attr('fill', COR.marca).attr('opacity', .8);
+            a.agua = g.append('path').attr('clip-path', 'url(#' + id + '-cuba' + i + ')').attr('fill', COR.marca).attr('opacity', .45);
+            g.append('path').attr('d', cuba).attr('fill', 'none').attr('stroke', COR.tinta).attr('stroke-width', 3).attr('stroke-linejoin', 'round');
+            /* régua de dias */
+            var rx = x0 - 18;
+            g.append('line').attr('x1', rx).attr('x2', rx).attr('y1', yD(0)).attr('y2', yD(10)).attr('stroke', COR.fraco).attr('stroke-width', 1.5);
+            [0, 5, 10].forEach(function (d) {
+                g.append('line').attr('x1', rx - 5).attr('x2', rx).attr('y1', yD(d)).attr('y2', yD(d)).attr('stroke', COR.fraco);
+                if (i === 0) T(g, rx - 9, yD(d) + 4, d + (d === 10 ? ' dias' : ''), { size: 11, anc: 'end', cor: COR.suave });
+            });
+            a.nivelTxt = g.append('g').attr('opacity', 0);
+            T(a.nivelTxt, x1 + 12, yD(a.dias) + 6, dec(a.dias) + ' dias', { size: 19, peso: 800, anc: 'start' });
+            T(a.nivelTxt, x1 + 12, yD(a.dias) + 22, 'tempo médio', { size: 12, anc: 'start', cor: COR.suave });
+            /* bandeja do transbordo */
+            var bx0 = x0 - 30, bwid = bw + 60;
+            g.append('rect').attr('x', bx0).attr('y', bandY).attr('width', bwid).attr('height', bandH).attr('rx', 8)
+                .attr('fill', COR.vidro).attr('stroke', COR.fraco);
+            a.band = g.append('rect').attr('x', bx0 + 3).attr('width', bwid - 6).attr('rx', 5).attr('fill', COR.alerta).attr('opacity', .85);
+            a.rot = g.append('g').attr('opacity', 0);
+            T(a.rot, a.cx, F.vy(.86), a.prazo + ' no prazo', { size: 24, peso: 800 });
+            T(a.rot, a.cx, F.vy(.86) + 22, 'fora do prazo: ' + dec(a.fora) + '%', { size: 15, peso: 700, cor: COR.alerta });
+            a.gotas = d3.range(10).map(function () { return g.append('circle').attr('r', 4).attr('fill', COR.marca); });
+            a.x0 = x0; a.x1 = x1;
+        });
+        /* coluna do meio: o que mudou */
+        var mx = F.W * .5, delta = g.append('g').attr('opacity', 0);
+        T(delta, mx, F.vy(.02) + 10, 'variação', { size: 13, cor: COR.suave, esp: 2 });
+        [[F.vy(.12), '+14,2%', 'demanda'], [F.vy(.48), '+0,6 dia', 'tempo médio'], [F.vy(.86), '+4,8 p.p.', 'fora do prazo']].forEach(function (r, i) {
+            T(delta, mx, r[0], r[1], { size: 26, peso: 800, cor: i === 0 ? COR.acento : COR.alerta });
+            T(delta, mx, r[0] + 20, r[2], { size: 13, cor: COR.suave });
+        });
+        var CICLO = 13200;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 11200), ralo = eS(seg(t, 11600, 12900));
+            anos.forEach(function (a) {
+                var abre = seg(t, a.t0 - 400, a.t0) * (1 - seg(t, 11300, 11700));
+                var k = eS(seg(t, a.t0, a.t0 + 3000)) * (1 - ralo);
+                var yN = yD(a.dias * k);
+                a.registro.attr('transform', 'rotate(' + (-50 * abre) + ',' + (a.cx - 45) + ',' + (cano - 8) + ')');
+                var w = 13 * a.dem / 90155 * abre;
+                a.jato.attr('x', a.cx - w / 2).attr('y', bico).attr('width', w).attr('height', Math.max(0, yN - bico));
+                var pts = [];
+                for (var x = a.x0 - 6; x <= a.x1 + 6; x += 12) pts.push(x + ' ' + (yN + Math.sin(x * .08 + ms / 380) * 2.2));
+                a.agua.attr('d', k > .001 ? 'M ' + pts.join(' L ') + ' L ' + (a.x1 + 6) + ' ' + (fundo + 20) + ' L ' + (a.x0 - 6) + ' ' + (fundo + 20) + ' Z' : null);
+                a.nivelTxt.attr('opacity', seg(t, a.t0 + 2600, a.t0 + 3200) * (1 - ralo));
+                a.rot.attr('opacity', seg(t, a.t0 + 3000, a.t0 + 3600) * (1 - seg(t, 11400, 11900)));
+                var kb = seg(t, a.t0 + 2600, a.t0 + 3600) * (1 - ralo);
+                var hb = (bandH - 6) * a.fora / 7.5 * kb;
+                a.band.attr('y', bandY + bandH - 3 - hb).attr('height', hb);
+                var cheio = k > .95 && ralo === 0, ativos = Math.round(a.fora * 1.3);
+                a.gotas.forEach(function (gt, j) {
+                    if (!cheio || j >= ativos) { gt.attr('opacity', 0); return; }
+                    var u = ((ms + j * 1700 / ativos) % 1700) / 1700;
+                    var lado = j % 2 ? 1 : -1, xr = lado > 0 ? a.x1 : a.x0;
+                    var x = xr + lado * 26 * u, y = rim + (bandY + 6 - rim) * u * u - Math.sin(u * Math.PI) * 10;
+                    gt.attr('cx', x).attr('cy', y).attr('opacity', u > .9 ? (1 - u) * 10 : 1);
+                });
+            });
+            delta.attr('opacity', seg(t, 8400, 9200) * (1 - seg(t, 11400, 11900)));
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 4 · Horta de seis canteiros
+       Altura = volume de 2025 corrigido pela variação; tamanho da
+       folha = participação no total. A reclamação cresce primeiro,
+       depois as outras murcham. Nova estação, recomeça.
+       ============================================================== */
+    function sHorta(svg, F) {
+        var g = svg.append('g');
+        var dados = [
+            { n: 'Reclamação', a: 61656, b: 75016, v: '+21,7%' },
+            { n: 'Solicitação', a: 7601, b: 6559, v: '−13,7%' },
+            { n: 'Elogio', a: 5657, b: 5368, v: '−5,1%' },
+            { n: 'Denúncia', a: 2757, b: 2570, v: '−6,8%' },
+            { n: 'Informação', a: 835, b: 436, v: '−47,8%' },
+            { n: 'Sugestão', a: 424, b: 206, v: '−51,4%' }
+        ];
+        var solo = F.vy(.80), hb = F.alturaUtil * .40;
+        g.append('rect').attr('x', 0).attr('y', solo).attr('width', F.W).attr('height', F.H - solo).attr('fill', 'rgba(27,42,65,.04)');
+        g.append('line').attr('x1', 0).attr('x2', F.W).attr('y1', solo).attr('y2', solo).attr('stroke', COR.fraco).attr('stroke-width', 2);
+        var ano = T(g, F.W * .04, F.vy(.04), '2025', { size: 22, peso: 800, anc: 'start', cor: COR.suave });
+
+        T(g, F.W * .96, F.vy(.04), 'linha tracejada: altura de 2025', { size: 12, anc: 'end', cor: COR.suave });
+        var plantas = dados.map(function (d, i) {
+            var x = F.W * (.10 + .16 * i);
+            var h25 = hb * (i === 0 ? 1.15 : 1);
+            g.append('line').attr('x1', x - 34).attr('x2', x + 34).attr('y1', solo - h25).attr('y2', solo - h25)
+                .attr('stroke', COR.tinta).attr('stroke-width', 1.5).attr('stroke-dasharray', '5 5').attr('opacity', .5);
+            T(g, x, solo + 44, '2025: ' + num(d.a), { size: 12.5, cor: COR.suave });
+            var p = g.append('g');
+            var caule = p.append('path').attr('fill', 'none').attr('stroke', COR.verde).attr('stroke-width', i === 0 ? 6 : 4).attr('stroke-linecap', 'round');
+            var folhas = d3.range(4).map(function () { return p.append('ellipse').attr('fill', COR.verde).attr('opacity', .85); });
+            var botao = p.append('circle').attr('fill', i === 0 ? COR.acento : COR.marca);
+            var val = T(g, x, 0, '', { size: i === 0 ? 22 : 16, peso: 800 });
+            var vari = T(g, x, 0, d.v, { size: 14, peso: 700, cor: i === 0 ? COR.acento : COR.suave });
+            T(g, x, solo + 26, d.n, { size: 15, peso: 600 });
+            var share = Math.sqrt(d.b / 90155);
+            return { d: d, x: x, caule: caule, folhas: folhas, botao: botao, val: val, vari: vari, folha: 7 + 30 * share, i: i };
+        });
+
+        var CICLO = 12600;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10300);
+            var volta = eS(seg(t, 10400, 12000));
+            var kR = eS(seg(t, 1200, 4200)) * (1 - volta);
+            var kO = eS(seg(t, 4700, 6900)) * (1 - volta);
+            ano.text(t > 1200 && t < 11200 ? '2026' : '2025').attr('fill', t > 1200 && t < 11200 ? COR.acento : COR.suave);
+            plantas.forEach(function (p) {
+                var k = p.i === 0 ? kR : kO;
+                var v = lerp(p.d.a, p.d.b, k);
+                var h = hb * (v / p.d.a) * (p.i === 0 ? 1.15 : 1);
+                var balanco = Math.sin(ms / 1500 + p.i) * 6;
+                var xTopo = p.x + balanco, yTopo = solo - h;
+                p.caule.attr('d', 'M ' + p.x + ' ' + solo + ' Q ' + (p.x - balanco * .3) + ' ' + (solo - h * .55) + ' ' + xTopo + ' ' + yTopo);
+                p.folhas.forEach(function (f, j) {
+                    var kk = .25 + .18 * j, lado = j % 2 ? 1 : -1;
+                    var fx = p.x + balanco * kk, fy = solo - h * kk;
+                    var tam = p.folha * (1 - j * .1) * (.75 + .25 * (h / hb));
+                    f.attr('cx', fx + lado * tam * .9).attr('cy', fy).attr('rx', tam).attr('ry', tam * .42)
+                        .attr('transform', 'rotate(' + (lado * -24 + balanco) + ',' + (fx + lado * tam * .9) + ',' + fy + ')');
+                });
+                p.botao.attr('cx', xTopo).attr('cy', yTopo).attr('r', p.i === 0 ? 11 : 7);
+                p.val.attr('x', xTopo).attr('y', yTopo - (p.i === 0 ? 46 : 38)).text(num(v));
+                p.vari.attr('x', xTopo).attr('y', yTopo - (p.i === 0 ? 24 : 18)).attr('opacity', k);
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 5 · Esteira de triagem
+       Fichas correm na esteira e caem em quatro calhas de prazo.
+       Em 2026 a mistura muda e a calha de 21 a 30 dias sobe.
+       ============================================================== */
+    function sEsteira(svg, F) {
+        var g = svg.append('g');
+        var faixas = [
+            { n: 'Até 5 dias', a: 39.8, b: 37.9 },
+            { n: '6 a 20 dias', a: 57.9, b: 55.0 },
+            { n: '21 a 30 dias*', a: 1.9, b: 6.8, alerta: true },
+            { n: 'Mais de 30 dias', a: 0.4, b: 0.4 }
+        ];
+        var ey = F.vy(.10), ex0 = F.W * .05, ex1 = F.W * .95;
+        g.append('rect').attr('x', ex0).attr('y', ey - 7).attr('width', ex1 - ex0).attr('height', 14).attr('rx', 7)
+            .attr('fill', 'rgba(27,42,65,.06)').attr('stroke', COR.fraco);
+        var rolos = [ex0 + 7, ex1 - 7].map(function (x) {
+            var r = g.append('g').attr('transform', 'translate(' + x + ',' + ey + ')');
+            r.append('circle').attr('r', 11).attr('fill', COR.fundo).attr('stroke', COR.suave).attr('stroke-width', 2);
+            var raio = r.append('line').attr('x1', 0).attr('y1', -9).attr('x2', 0).attr('y2', 9).attr('stroke', COR.suave).attr('stroke-width', 2);
+            return raio;
+        });
+        var ano = T(g, F.W * .95, F.vy(.04) - 14, '2025', { size: 22, peso: 800, anc: 'end', cor: COR.suave });
+
+        var bw = F.W * .17, bt = F.vy(.30), bb = F.vy(.80), bh = bb - bt, ESC = 60;
+        var calhas = faixas.map(function (f, i) {
+            var cx = F.W * (.17 + .22 * i);
+            var c = g.append('g');
+            c.append('path').attr('d', 'M ' + (cx - bw / 2) + ' ' + bt + ' L ' + (cx - bw / 2) + ' ' + bb + ' L ' + (cx + bw / 2) + ' ' + bb + ' L ' + (cx + bw / 2) + ' ' + bt)
+                .attr('fill', COR.vidro).attr('stroke', f.alerta ? COR.alerta : COR.fraco).attr('stroke-width', 2);
+            var ghost = c.append('line').attr('x1', cx - bw / 2 - 8).attr('x2', cx + bw / 2 + 8)
+                .attr('stroke', COR.tinta).attr('stroke-width', 2).attr('stroke-dasharray', '5 5')
+                .attr('y1', bb - bh * f.a / ESC).attr('y2', bb - bh * f.a / ESC).attr('opacity', .5);
+            var nivel = c.append('rect').attr('x', cx - bw / 2 + 4).attr('width', bw - 8).attr('rx', 3)
+                .attr('fill', f.alerta ? COR.alerta : COR.marca).attr('opacity', .8);
+            var val = T(c, cx, bb + 30, '', { size: 24, peso: 800, cor: f.alerta ? COR.alerta : COR.tinta });
+            T(c, cx, bb + 50, f.n, { size: 14, peso: 600, cor: COR.suave });
+            T(c, cx, bb + 68, '2025: ' + dec(f.a) + '%', { size: 12, cor: COR.suave });
+            return { f: f, cx: cx, nivel: nivel, val: val };
+        });
+        T(g, F.W * .5, F.vy(1.0) + 14, '* Denúncias de 21 a 30 dias estão dentro do prazo legal prorrogado. Fora do prazo: 2,2% em 2025, 7,0% em 2026.', { size: 12, cor: COR.suave });
+
+        var N = 18, P = 3400;
+        var fichas = d3.range(N).map(function (j) {
+            var e = g.append('rect').attr('width', 16).attr('height', 11).attr('rx', 2).attr('fill', COR.tinta);
+            return { el: e, j: j };
+        });
+        function escolhe(r, k) {
+            var acc = 0, tot = 0;
+            faixas.forEach(function (f) { tot += lerp(f.a, f.b, k); });
+            for (var i = 0; i < faixas.length; i++) {
+                acc += lerp(faixas[i].a, faixas[i].b, k) / tot;
+                if (r <= acc) return i;
+            }
+            return faixas.length - 1;
+        }
+        var CICLO = 12600;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10300);
+            var k = eS(seg(t, 1200, 6200)) * (1 - eS(seg(t, 10400, 11800)));
+            ano.text(k > .5 ? '2026' : '2025').attr('fill', k > .5 ? COR.acento : COR.suave);
+            rolos.forEach(function (r) { r.attr('transform', 'rotate(' + (ms / 6) + ')'); });
+            calhas.forEach(function (c) {
+                var v = lerp(c.f.a, c.f.b, k), h = bh * v / ESC;
+                c.nivel.attr('y', bb - h - 2).attr('height', Math.max(0, h));
+                c.val.text(dec(v) + '%');
+            });
+            fichas.forEach(function (fi) {
+                var fase = ms + fi.j * P / N, ciclo = Math.floor(fase / P), u = (fase % P) / P;
+                var alvo = escolhe(sorte(fi.j * 31 + ciclo * 7), k), ax = calhas[alvo].cx;
+                var corre = (ax - ex0) / (ex1 - ex0) * .7;
+                var x, y, op = 1;
+                if (u < corre) { x = lerp(ex0 + 12, ax, u / corre); y = ey - 13; }
+                else {
+                    var q = seg(u, corre, corre + .22);
+                    x = ax + Math.sin(fi.j) * 18 * q; y = lerp(ey - 13, bt + 30, eI(q));
+                    op = 1 - seg(u, corre + .16, corre + .24);
+                }
+                fi.el.attr('x', x - 8).attr('y', y - 5).attr('opacity', op)
+                    .attr('fill', faixas[alvo].alerta && u >= corre ? COR.alerta : COR.tinta);
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 6 · Filas de guichês
+       Senhas chegam e formam filas do tamanho da demanda de cada
+       órgão. A barra de baixo mostra os 47% das três secretarias.
+       ============================================================== */
+    function sFilas(svg, F) {
+        var g = svg.append('g');
+        var dados = [
+            { n: 'SES', m: 'agendamento de consultas', v: 23468, a25: 19158, p: '+22,5%' },
+            { n: 'DF Legal', m: 'fiscalização de ambulantes', v: 11579, a25: 6958, p: '+66,4%' },
+            { n: 'SEE', m: 'cartão uniforme escolar', v: 7302, a25: 5861, p: '+24,6%' },
+            { n: 'DETRAN', m: 'fiscalização de trânsito', v: 6127, a25: 4301, p: '+42,5%', autarquia: true }
+        ];
+        var gx = F.W * .03, gw = F.W * .25, qx = gx + gw + 18, maxL = F.W * .50, passo = 15;
+        var linhas = dados.map(function (d, i) {
+            var y = F.vy(.03 + .19 * i), h = F.alturaUtil * .14;
+            var gr = g.append('g');
+            gr.append('rect').attr('x', gx).attr('y', y).attr('width', gw).attr('height', h).attr('rx', 10)
+                .attr('fill', d.autarquia ? 'rgba(23,99,106,.10)' : 'rgba(38, 74, 143,.12)')
+                .attr('stroke', d.autarquia ? COR.acento : COR.marca).attr('stroke-width', 1.5);
+            T(gr, gx + 16, y + h * .45, d.n + (d.autarquia ? ' (autarquia)' : ''), { size: 18, peso: 800, anc: 'start' });
+            T(gr, gx + 16, y + h * .45 + 20, d.m, { size: 13, anc: 'start', cor: COR.suave });
+            var L = maxL * d.v / 23468, n = Math.max(1, Math.floor(L / passo));
+            var senhas = d3.range(n).map(function (k) {
+                return gr.append('rect').attr('y', y + h / 2 - 9).attr('width', 10).attr('height', 18).attr('rx', 2)
+                    .attr('fill', d.autarquia ? COR.acento : COR.marca);
+            });
+            var L25 = maxL * d.a25 / 23468;
+            gr.append('line').attr('x1', qx + L25).attr('x2', qx + L25).attr('y1', y + h * .05).attr('y2', y + h * .95)
+                .attr('stroke', COR.tinta).attr('stroke-width', 2).attr('stroke-dasharray', '4 4').attr('opacity', .7);
+            var rot = gr.append('g');
+            var val = T(rot, 0, y + h / 2 - 2, num(d.v), { size: 20, peso: 800, anc: 'start' });
+            T(rot, 0, y + h / 2 + 18, '2025: ' + num(d.a25) + ' (' + d.p + ')', { size: 13, anc: 'start', cor: COR.acento });
+            return { senhas: senhas, rot: rot, y: y, h: h, n: n };
+        });
+        var by = F.vy(.82), bw = F.W * .94, bx = F.W * .03;
+        g.append('rect').attr('x', bx).attr('y', by).attr('width', bw).attr('height', 22).attr('rx', 11).attr('fill', COR.linha);
+        var cheio = g.append('rect').attr('x', bx).attr('y', by).attr('height', 22).attr('rx', 11).attr('fill', COR.marca);
+        g.append('line').attr('x1', bx + bw * .405).attr('x2', bx + bw * .405).attr('y1', by - 8).attr('y2', by + 30)
+            .attr('stroke', COR.tinta).attr('stroke-width', 2).attr('stroke-dasharray', '4 4');
+        T(g, bx + bw * .405, by - 12, '2025: 40,5%', { size: 12, cor: COR.suave });
+        T(g, F.W * .96, F.vy(.0) + 4, 'tracejado: volume de 2025', { size: 12, anc: 'end', cor: COR.suave });
+        var bTxt = T(g, bx, by + 50, 'SES + DF Legal + SEE: 40,5% da rede em 2025, 47% em 2026', { size: 16, peso: 700, anc: 'start' }).attr('opacity', 0);
+        var CICLO = 12800;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10600);
+            var k = seg(t, 1000, 6200), anda = eQ(seg(t, 10700, 12200));
+            linhas.forEach(function (l, i) {
+                var vis = 0;
+                l.senhas.forEach(function (s, j) {
+                    var chegada = seg(k * l.n * 1.15 - j - i * .8, 0, 1);
+                    var x = qx + j * passo + (1 - eO(chegada)) * 60 - anda * (l.n * passo + 40);
+                    var op = chegada * (1 - seg(qx - x, 0, 30));
+                    s.attr('x', x).attr('opacity', op);
+                    if (chegada > .5) vis = j;
+                });
+                var fim = qx + (vis + 1) * passo + 12 - anda * (l.n * passo);
+                l.rot.attr('transform', 'translate(' + fim + ',0)').attr('opacity', seg(k, .1, .3) * (1 - anda));
+            });
+            var kb = eS(seg(t, 6600, 8400)) * (1 - eS(seg(t, 10700, 11800)));
+            cheio.attr('width', bw * .47 * kb).attr('opacity', .9 + .1 * Math.sin(ms / 900));
+            bTxt.attr('opacity', seg(t, 7800, 8600) * (1 - seg(t, 10700, 11300)));
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 7 · Skyline de dez regiões
+       Anoitece, as janelas acendem na cor do assunto principal.
+       Altura do prédio = volume da região. Amanhece, recomeça.
+       ============================================================== */
+    function sCidade(svg, F) {
+        var g = svg.append('g');
+        var CORES = { 'Saúde': COR.marca, 'Infraestrutura': COR.acento, 'Segurança e cidadania': COR.alerta };
+        var dados = [
+            ['Plano Piloto', 'Saúde', 8934], ['Ceilândia', 'Saúde', 4523], ['Taguatinga', 'Infraestrutura', 3901],
+            ['Samambaia', 'Saúde', 2405], ['Gama', 'Saúde', 2215], ['Santa Maria', 'Saúde', 1774],
+            ['Guará', 'Segurança e cidadania', 1657], ['Planaltina', 'Saúde', 1536], ['Paranoá', 'Saúde', 1303], ['Sobradinho', 'Saúde', 1072]
+        ];
+        var chao = F.vy(.84), maxH = F.alturaUtil * .70, bw = F.W * .072, gap = F.W * .021, x0 = F.W * .045;
+        var estrelas = d3.range(26).map(function (i) {
+            return g.append('circle').attr('cx', F.W * sorte(i + 200)).attr('cy', F.vy(.02) + F.alturaUtil * .25 * sorte(i + 300))
+                .attr('r', 1 + sorte(i + 400)).attr('fill', COR.marca);
+        });
+        g.append('line').attr('x1', 0).attr('x2', F.W).attr('y1', chao).attr('y2', chao).attr('stroke', COR.fraco).attr('stroke-width', 2);
+        var legenda = g.append('g');
+        Object.keys(CORES).forEach(function (k, i) {
+            var lx = F.W * .62 + i * 0 , ly = F.vy(.03) + i * 22;
+            legenda.append('rect').attr('x', F.W * .70).attr('y', ly - 11).attr('width', 13).attr('height', 13).attr('rx', 3).attr('fill', CORES[k]);
+            T(legenda, F.W * .70 + 22, ly, k, { size: 14, anc: 'start', cor: COR.suave });
+        });
+        var predios = dados.map(function (d, i) {
+            var x = x0 + i * (bw + gap), h = maxH * d[2] / 8934, y = chao - h;
+            var p = g.append('g');
+            p.append('rect').attr('x', x).attr('y', y).attr('width', bw).attr('height', h).attr('rx', 3)
+                .attr('fill', 'rgba(27,42,65,.05)').attr('stroke', COR.fraco).attr('stroke-width', 1.2);
+            var janelas = [], cw = bw / 3, ch = 13;
+            for (var r = 0; r * ch + 10 < h - 6; r++) {
+                for (var c = 0; c < 3; c++) {
+                    janelas.push({ el: p.append('rect').attr('x', x + c * cw + cw * .22).attr('y', chao - 10 - (r + 1) * ch + 3)
+                        .attr('width', cw * .56).attr('height', ch * .55).attr('rx', 1.5), r: r });
+                }
+            }
+            var linhas = d[0].split(' ');
+            T(p, x + bw / 2, chao + 20, linhas[0], { size: 12.5, peso: 600 });
+            if (linhas[1]) T(p, x + bw / 2, chao + 36, linhas[1], { size: 12.5, peso: 600 });
+            var val = T(p, x + bw / 2, y - 10, num(d[2]), { size: i === 0 ? 18 : 14, peso: 800 });
+            return { janelas: janelas, cor: CORES[d[1]], i: i, rows: Math.ceil(janelas.length / 3), val: val };
+        });
+        var CICLO = 12800;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10700);
+            var noite = seg(t, 300, 1200) * (1 - seg(t, 11000, 12300));
+            estrelas.forEach(function (e, i) { e.attr('opacity', noite * (.25 + .35 * (1 + Math.sin(ms / 900 + i * 1.7)) / 2)); });
+            var apaga = seg(t, 10800, 12000);
+            predios.forEach(function (p) {
+                var k = seg(t, 1300 + p.i * 560, 1300 + p.i * 560 + 900);
+                p.janelas.forEach(function (j) {
+                    var on = k * p.rows > j.r ? 1 : 0;
+                    var luz = on * (1 - apaga);
+                    j.el.attr('fill', luz > 0 ? p.cor : 'rgba(27,42,65,.07)').attr('opacity', luz > 0 ? .55 + .45 * luz : 1);
+                });
+                p.val.attr('opacity', .35 + .65 * k * (1 - apaga));
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 8 · Seis balões perdendo altitude
+       Altitude = percentual de satisfação. Os balões flutuam na
+       marca de 2025, perdem ar um a um e assentam no valor de 2026;
+       a marca tracejada de 2025 fica no lugar e a queda em pontos
+       aparece. Depois são enchidos de novo e o ciclo recomeça.
+       ============================================================== */
+    function sBaloes(svg, F) {
+        var g = svg.append('g');
+        var dados = [['Serviço de', 'Ouvidoria', 73, 69], ['Recomendação', '', 72, 68], ['Atendimento', '', 67, 61],
+            ['Sistema', '', 78, 73], ['Resposta', '', 74, 72], ['Resolutividade', '', 36, 30]];
+        var chao = F.vy(.84), teto = F.vy(.10), MAX = 90;
+        function yP(p) { return chao - (chao - teto) * p / MAX; }
+        [0, 30, 60, 90].forEach(function (p) {
+            g.append('line').attr('x1', F.W * .03).attr('x2', F.W * .97).attr('y1', yP(p)).attr('y2', yP(p))
+                .attr('stroke', p ? COR.linha : COR.fraco).attr('stroke-width', p ? 1 : 2);
+            if (p) T(g, F.W * .03, yP(p) - 6, p + '%', { size: 11, anc: 'start', cor: COR.suave });
+        });
+        /* legenda */
+        var ly = F.vy(.02);
+        g.append('line').attr('x1', F.W * .70).attr('x2', F.W * .74).attr('y1', ly).attr('y2', ly)
+            .attr('stroke', COR.tinta).attr('stroke-width', 2).attr('stroke-dasharray', '5 4');
+        T(g, F.W * .75, ly + 4, '2025', { size: 13, anc: 'start', cor: COR.suave });
+        g.append('ellipse').attr('cx', F.W * .83).attr('cy', ly).attr('rx', 6).attr('ry', 7).attr('fill', COR.marca);
+        T(g, F.W * .845, ly + 4, '2026', { size: 13, anc: 'start', cor: COR.suave });
+
+        var bal = dados.map(function (d, i) {
+            var x = F.W * (.12 + .152 * i), y25 = yP(d[2]);
+            g.append('line').attr('x1', x - 40).attr('x2', x + 40).attr('y1', y25).attr('y2', y25)
+                .attr('stroke', COR.tinta).attr('stroke-width', 2).attr('stroke-dasharray', '5 4').attr('opacity', .7);
+            T(g, x, y25 - 42, '2025: ' + d[2] + '%', { size: 12.5, cor: COR.suave });
+            var queda = T(g, x, y25 - 60, '−' + (d[2] - d[3]) + ' p.p.', { size: 16, peso: 800, cor: COR.alerta }).attr('opacity', 0);
+            g.append('rect').attr('x', x - 7).attr('y', chao - 8).attr('width', 14).attr('height', 8).attr('rx', 2).attr('fill', COR.suave);
+            var fio = g.append('path').attr('fill', 'none').attr('stroke', COR.fraco).attr('stroke-width', 1.5);
+            var b = g.append('g');
+            b.append('ellipse').attr('rx', 26).attr('ry', 31).attr('fill', COR.marca);
+            b.append('ellipse').attr('cx', -9).attr('cy', -12).attr('rx', 6).attr('ry', 10).attr('fill', COR.claro).attr('opacity', .25);
+            b.append('path').attr('d', 'M -5 36 L 5 36 L 0 30 Z').attr('fill', COR.marca);
+            var val = T(b, 0, 6, '', { size: 17, peso: 800, cor: COR.claro });
+            T(g, x, chao + 22, d[0], { size: 13.5, peso: 700 });
+            if (d[1]) T(g, x, chao + 38, d[1], { size: 13.5, peso: 700 });
+            return { d: d, x: x, b: b, fio: fio, val: val, queda: queda, i: i };
+        });
+        T(g, F.W * .5, F.vy(1.0) + 12, 'Contexto: em 2026 responderam 17,4% menos cidadãos (−682 por indicador), o que também pesa na queda.', { size: 12.5, cor: COR.suave });
+
+        var CICLO = 13400;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10900), enche = eS(seg(t, 11200, 12700));
+            bal.forEach(function (o) {
+                var t0 = 1400 + o.i * 1150;
+                var ante = Math.sin(seg(t, t0, t0 + 140) * Math.PI) * 4;          /* antecipação: sobe um pouco antes de cair */
+                var k = eS(seg(t, t0 + 140, t0 + 1240)) * (1 - enche);
+                var v = lerp(o.d[2], o.d[3], k);
+                var by = yP(v) - ante + Math.sin(ms / 1400 + o.i * 1.3) * 3;
+                o.b.attr('transform', 'translate(' + o.x + ',' + by + ')');
+                o.val.text(Math.round(v) + '%');
+                var sway = Math.sin(ms / 1700 + o.i) * 7;
+                o.fio.attr('d', 'M ' + o.x + ' ' + (by + 37) + ' Q ' + (o.x + sway) + ' ' + ((by + chao) / 2) + ' ' + o.x + ' ' + (chao - 8));
+                o.queda.attr('opacity', seg(t, t0 + 1200, t0 + 1700) * (1 - seg(t, 11000, 11400)));
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 9 · Três portas, 2025 e 2026
+       Largura da porta = participação do canal. Os envelopes entram
+       pela proporção de 2025; as portas se ajustam para 2026 (a da
+       internet alarga) e o fluxo segue. Depois voltam, recomeça.
+       ============================================================== */
+    function sPortas(svg, F) {
+        var g = svg.append('g');
+        var fx = F.W * .28, fw = F.W * .69, ft = F.vy(.02), fb = F.vy(.90);
+        g.append('rect').attr('x', fx).attr('y', ft).attr('width', fw).attr('height', fb - ft).attr('rx', 14)
+            .attr('fill', 'rgba(27,42,65,.035)').attr('stroke', COR.linha).attr('stroke-width', 2);
+        g.append('line').attr('x1', 0).attr('x2', F.W).attr('y1', fb).attr('y2', fb).attr('stroke', COR.fraco).attr('stroke-width', 2);
+        var ano = T(g, fx + 18, ft + 30, '2025', { size: 24, peso: 800, anc: 'start', cor: COR.suave });
+        T(g, F.W * .13, F.vy(.30), 'cidadãos', { size: 14, cor: COR.suave });
+        var portas = [
+            { n: 'Internet', sa: 63.1, sb: 65.6, va: '49.838', vb: '59.178' },
+            { n: 'Telefone 162', sa: 29.0, sb: 27.2, va: '22.877', vb: '24.481' },
+            { n: 'Presencial', sa: 7.6, sb: 6.7, va: '6.023', vb: '6.067' }
+        ];
+        var gap = fw * .03, util = fw - gap * 4, topP = F.vy(.44);
+        portas.forEach(function (p, i) {
+            p.brilho = g.append('rect').attr('y', topP).attr('height', fb - topP).attr('rx', 8).attr('fill', COR.marca).attr('opacity', .12);
+            p.borda = g.append('rect').attr('y', topP).attr('height', fb - topP).attr('rx', 8).attr('fill', 'none').attr('stroke', COR.marca).attr('stroke-width', 2.5);
+            p.big = T(g, 0, F.vy(.15), '', { size: i === 0 ? 34 : 22, peso: 800 });
+            p.nome = T(g, 0, F.vy(.15) + 22, p.n, { size: 14, peso: 700, cor: COR.suave });
+            p.vol = T(g, 0, F.vy(.15) + 40, '', { size: 13, cor: COR.suave });
+            p.ant = T(g, 0, F.vy(.15) + 58, '2025: ' + dec(p.sa) + '%', { size: 12, cor: COR.suave });
+        });
+        var nota = g.append('g').attr('opacity', 0);
+        T(nota, fx + fw / 2, F.vy(.37), 'Em 2026, 86,8% das denúncias chegaram pela internet (em 2025, cerca de 85%)', { size: 13.5, peso: 700, cor: COR.acento });
+        function arruma(k) {
+            var tot = 0; portas.forEach(function (p) { p.s = lerp(p.sa, p.sb, k); tot += p.s; });
+            var x = fx + gap;
+            portas.forEach(function (p) {
+                p.w = util * p.s / tot; p.x = x; p.cx = x + p.w / 2; x += p.w + gap;
+                p.brilho.attr('x', p.x).attr('width', p.w);
+                p.borda.attr('x', p.x).attr('width', p.w);
+                p.big.attr('x', p.cx).text(dec(p.s) + '%');
+                p.nome.attr('x', p.cx); p.vol.attr('x', p.cx).text((k > .5 ? p.vb : p.va) + ' registros');
+                p.ant.attr('x', p.cx).attr('opacity', k > .5 ? 1 : 0);
+            });
+        }
+        var N = 22, P = 2400;
+        var envs = d3.range(N).map(function (j) { return { el: envelope(g, 22, 15, COR.marca, COR.claro), j: j }; });
+        function escolhe(r) {
+            var tot = 0, acc = 0; portas.forEach(function (p) { tot += p.s; });
+            for (var i = 0; i < portas.length; i++) { acc += portas[i].s / tot; if (r <= acc) return portas[i]; }
+            return portas[0];
+        }
+        var CICLO = 12400;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10700);
+            var k = eS(seg(t, 5000, 6600)) * (1 - eS(seg(t, 11000, 12200)));
+            arruma(k);
+            ano.text(k > .5 ? '2026' : '2025').attr('fill', k > .5 ? COR.acento : COR.suave);
+            nota.attr('opacity', seg(t, 7200, 8000) * (1 - seg(t, 10800, 11200)));
+            var entradas = [0, 0, 0];
+            envs.forEach(function (e) {
+                var fase = ms + e.j * P / N, ciclo = Math.floor(fase / P), u = (fase % P) / P;
+                var p = escolhe(sorte(e.j * 13 + ciclo * 3));
+                var tNasc = t - u * P, ativo = tNasc > 700 && tNasc < 11000;
+                var x0 = F.W * .06, y0 = F.vy(.45 + .35 * sorte(e.j + ciclo));
+                var x1 = p.cx + (sorte(e.j * 5) - .5) * p.w * .5, y1 = F.vy(.74);
+                var q = eQ(cl(u / .8));
+                var cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - F.alturaUtil * .18;
+                var x = (1 - q) * (1 - q) * x0 + 2 * (1 - q) * q * cx + q * q * x1;
+                var y = (1 - q) * (1 - q) * y0 + 2 * (1 - q) * q * cy + q * q * y1;
+                e.el.attr('transform', 'translate(' + x + ',' + y + ')').attr('opacity', ativo ? seg(u, 0, .08) * (1 - seg(u, .78, .86)) : 0);
+                if (ativo && u > .8 && u < .9) entradas[portas.indexOf(p)] = 1;
+            });
+            portas.forEach(function (p, i) { p.brilho.attr('opacity', .10 + .14 * entradas[i]); });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 10 · Arremessos de basquete
+       2025: arremessos e erros. 2026: mais arremessos (demanda) e,
+       mesmo assim, uma fatia menor bate no aro (não resolvidas).
+       ============================================================== */
+    function sCesta(svg, F) {
+        var g = svg.append('g');
+        var dados = [
+            { n: 'DF Legal', d: '+66,4%', dk: .664, a: 17.2, b: 11.7 },
+            { n: 'DETRAN', d: '+42,5%', dk: .425, a: 19.2, b: 14.5 },
+            { n: 'PMDF', d: '+13,6%', dk: .136, a: 9.4, b: 6.2 },
+            { n: 'NOVACAP', d: '+2,0%', dk: .02, a: 27.5, b: 19.2 }
+        ];
+        var ano = T(g, F.W * .5, F.vy(.02) + 8, '2025', { size: 20, peso: 800, cor: COR.suave });
+        var aroY = F.vy(.28);
+        var cestas = dados.map(function (d, i) {
+            var cx = F.W * (.14 + .24 * i);
+            var c = g.append('g');
+            c.append('rect').attr('x', cx - 46).attr('y', aroY - 64).attr('width', 92).attr('height', 58).attr('rx', 5)
+                .attr('fill', 'rgba(27,42,65,.04)').attr('stroke', COR.fraco).attr('stroke-width', 2);
+            c.append('rect').attr('x', cx - 16).attr('y', aroY - 40).attr('width', 32).attr('height', 26).attr('fill', 'none').attr('stroke', COR.fraco);
+            for (var k = -2; k <= 2; k++) {
+                c.append('line').attr('x1', cx + k * 9).attr('y1', aroY + 2).attr('x2', cx + k * 6).attr('y2', aroY + 34)
+                    .attr('stroke', COR.fraco).attr('stroke-width', 1.4);
+            }
+            var aro = c.append('ellipse').attr('cx', cx).attr('cy', aroY).attr('rx', 28).attr('ry', 6)
+                .attr('fill', 'none').attr('stroke', COR.alerta).attr('stroke-width', 3.5);
+            var taxa = T(c, cx, F.vy(.60), '', { size: 34, peso: 800 });
+            T(c, cx, F.vy(.60) + 22, 'não resolvidas', { size: 13, cor: COR.suave });
+            var trilho = F.W * .17;
+            c.append('rect').attr('x', cx - trilho / 2).attr('y', F.vy(.67)).attr('width', trilho).attr('height', 8).attr('rx', 4).attr('fill', COR.linha);
+            var barra = c.append('rect').attr('x', cx - trilho / 2).attr('y', F.vy(.67)).attr('height', 8).attr('rx', 4).attr('fill', COR.alerta);
+            c.append('line').attr('x1', cx - trilho / 2 + trilho * d.a / 30).attr('x2', cx - trilho / 2 + trilho * d.a / 30)
+                .attr('y1', F.vy(.67) - 5).attr('y2', F.vy(.67) + 13).attr('stroke', COR.tinta).attr('stroke-width', 2);
+            T(c, cx, F.vy(.67) + 28, '2025: ' + dec(d.a) + '%  ·  2026: ' + dec(d.b) + '%', { size: 12, cor: COR.suave });
+            T(c, cx, F.vy(.80), d.n, { size: 19, peso: 800 });
+            T(c, cx, F.vy(.80) + 20, 'demanda ' + d.d, { size: 13, cor: COR.acento });
+            var bolas = d3.range(6).map(function () {
+                return c.append('circle').attr('r', 9).attr('fill', '#F28C38').attr('stroke', '#7a3d0c').attr('stroke-width', 1.2);
+            });
+            return { d: d, cx: cx, aro: aro, taxa: taxa, barra: barra, trilho: trilho, bolas: bolas, i: i };
+        });
+        var CICLO = 12200;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10600);
+            var k = eS(seg(t, 5000, 6200)) * (1 - eS(seg(t, 10800, 11800)));
+            ano.text(k > .5 ? '2026' : '2025').attr('fill', k > .5 ? COR.acento : COR.suave);
+            cestas.forEach(function (c) {
+                var taxa = lerp(c.d.a, c.d.b, k);
+                c.taxa.text(dec(taxa) + '%');
+                c.barra.attr('width', c.trilho * taxa / 30);
+                var intervalo = 1400 / (1 + c.d.dk * k * 1.4);
+                var bate = 0;
+                c.bolas.forEach(function (b, j) {
+                    var fase = ms + c.i * 230 + j * intervalo, n = Math.floor(fase / (intervalo * 6)), u = (fase % (intervalo * 6)) / 1100;
+                    var ativo = t > 600 && t < 10700 && u < 1;
+                    if (!ativo) { b.attr('opacity', 0); return; }
+                    var erra = sorte(c.i * 97 + j * 11 + n * 7) * 100 < taxa;
+                    var x0 = c.cx + (sorte(j + n) - .5) * 70, y0 = F.vy(.98);
+                    var x, y;
+                    if (u < .62) {
+                        var q = u / .62;
+                        x = lerp(x0, c.cx + (erra ? 22 : 0), q);
+                        y = lerp(y0, aroY - 6, q) - Math.sin(q * Math.PI) * F.alturaUtil * .22;
+                    } else {
+                        var q2 = (u - .62) / .38;
+                        if (erra) { x = c.cx + 22 + q2 * 60; y = aroY - 6 - Math.sin(q2 * Math.PI) * 30 + q2 * q2 * 140; if (q2 < .15) bate = 1; }
+                        else { x = c.cx; y = aroY - 6 + q2 * 70; }
+                    }
+                    b.attr('cx', x).attr('cy', y).attr('opacity', u > .9 ? (1 - u) / .1 : 1);
+                });
+                c.aro.attr('stroke-width', 3.5 + 2.5 * bate);
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 11 · Cinco termômetros
+       O mercúrio sai do valor de 2025 e sobe; ao passar da média da
+       rede (9,7 dias) ganha a cor de alerta. Depois esfria.
+       ============================================================== */
+    function sTermo(svg, F) {
+        var g = svg.append('g');
+        var dados = [
+            { n: 'CAESB', a: 8.4, b: 13.6, extra: '+7,0 p.p. não resolvidas' },
+            { n: 'FEPECS', a: 9.0, b: 17.8, extra: 'prazo quase dobrou' },
+            { n: 'Riacho Fundo II', a: 9.0, b: 15.4, extra: 'Administração Regional' },
+            { n: 'ADASA', a: 10.0, b: 13.8, extra: '+3,8 dias' },
+            { n: 'DER', a: 8.6, b: 11.8, extra: '+3,2 dias' }
+        ];
+        var tt = F.vy(.04), tb = F.vy(.66), MAXD = 20;
+        function yD(v) { return tb - (tb - tt) * v / MAXD; }
+        var media = yD(9.7);
+        g.append('line').attr('x1', F.W * .02).attr('x2', F.W * .97).attr('y1', media).attr('y2', media)
+            .attr('stroke', COR.suave).attr('stroke-width', 1.5).attr('stroke-dasharray', '6 6');
+        T(g, F.W * .02, media - 24, 'média da rede', { size: 12, anc: 'start', cor: COR.suave });
+        T(g, F.W * .02, media - 8, '9,7 dias', { size: 12, anc: 'start', peso: 700, cor: COR.suave });
+        var termos = dados.map(function (d, i) {
+            var cx = F.W * (.17 + .18 * i);
+            var c = g.append('g');
+            c.append('rect').attr('x', cx - 11).attr('y', tt - 6).attr('width', 22).attr('height', tb - tt + 12).attr('rx', 11)
+                .attr('fill', 'rgba(27,42,65,.05)').attr('stroke', COR.fraco).attr('stroke-width', 2);
+            [0, 5, 10, 15, 20].forEach(function (v) {
+                c.append('line').attr('x1', cx + 13).attr('x2', cx + 20).attr('y1', yD(v)).attr('y2', yD(v)).attr('stroke', COR.fraco);
+                if (i === 0) T(c, cx + 24, yD(v) + 4, v + ' d', { size: 10.5, anc: 'start', cor: COR.suave });
+            });
+            var bulbo = c.append('circle').attr('cx', cx).attr('cy', tb + 22).attr('r', 19).attr('stroke', COR.fraco).attr('stroke-width', 2);
+            var merc = c.append('rect').attr('x', cx - 6).attr('width', 12).attr('rx', 6);
+            if (d.a !== null) {
+                c.append('line').attr('x1', cx - 20).attr('x2', cx - 12).attr('y1', yD(d.a)).attr('y2', yD(d.a))
+                    .attr('stroke', COR.tinta).attr('stroke-width', 3).attr('stroke-linecap', 'round');
+            }
+            var val = T(c, cx, tb + 70, '', { size: 24, peso: 800 });
+            T(c, cx, tb + 92, d.n, { size: 15, peso: 700 });
+            T(c, cx, tb + 110, d.a !== null ? '2025: ' + dec(d.a) + ' dias' : 'sem base em 2025', { size: 11.5, cor: COR.suave });
+            T(c, cx, tb + 126, d.extra, { size: 11.5, cor: COR.suave });
+            return { d: d, merc: merc, bulbo: bulbo, val: val, i: i };
+        });
+        T(g, F.W * .5, F.vy(1.0) + 14, 'E 6 das 10 Administrações Regionais mais demandadas responderam acima de 10 dias.', { size: 13, cor: COR.suave });
+        var CICLO = 12600;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10500);
+            var esfria = eS(seg(t, 10600, 12000));
+            termos.forEach(function (m) {
+                var ini = m.d.a === null ? 0 : m.d.a;
+                var k = eS(seg(t, 1000 + m.i * 1300, 2100 + m.i * 1300)) * (1 - esfria);
+                var vReal = lerp(ini, m.d.b, k);
+                var v = vReal + Math.sin(ms / 700 + m.i) * .08 * k;
+                var quente = cl((v - 9.7) / 3);
+                var corM = d3.interpolateRgb(COR.marca, COR.alerta)(quente);
+                m.merc.attr('y', yD(v)).attr('height', Math.max(0, tb + 10 - yD(v))).attr('fill', corM);
+                m.bulbo.attr('fill', corM);
+                m.val.text(k > .02 || m.d.a !== null ? dec(vReal) + ' dias' : '').attr('fill', quente > .5 ? COR.alerta : COR.tinta);
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 12 · Sismógrafo do trimestre
+       A agulha risca julho a setembro; cada tremor é um pico atípico.
+       Altura proporcional à raiz do total da semana do pico.
+       ============================================================== */
+    function sSismo(svg, F, id) {
+        var g = svg.append('g');
+        var x0 = F.W * .05, x1 = F.W * .95, base = F.vy(.74), alto = F.vy(.10), SEM = 14;
+        function xS(s) { return x0 + (x1 - x0) * (s - .5) / SEM; }
+        g.append('rect').attr('x', x0 - 10).attr('y', F.vy(.02)).attr('width', x1 - x0 + 20).attr('height', F.vy(.86) - F.vy(.02)).attr('rx', 10)
+            .attr('fill', 'rgba(27,42,65,.03)').attr('stroke', COR.linha);
+        for (var s = 1; s <= SEM; s++) {
+            g.append('line').attr('x1', xS(s)).attr('x2', xS(s)).attr('y1', F.vy(.04)).attr('y2', F.vy(.84)).attr('stroke', 'rgba(27,42,65,.05)');
+        }
+        [['julho', 1, 5], ['agosto', 6, 9], ['setembro', 10, 14]].forEach(function (m) {
+            T(g, (xS(m[1]) + xS(m[2])) / 2, F.vy(.84) + 24, m[0], { size: 14, peso: 700, cor: COR.suave });
+        });
+        var picos = [
+            { s: 3, v: 35, t: 'Obra em área pública comercial', d: '13 a 19 jul', ly: .30, anc: 'middle' },
+            { s: 5, v: 268, t: 'Fiscalização em estabelecimento comercial', d: '27 jul a 2 ago', ly: -1 },
+            { s: 7, v: 23, t: 'Coagulopatias hereditárias', d: '10 a 16 ago', ly: .30 },
+            { s: 8, v: 19, t: 'Faixas de publicidade irregular', d: '17 a 23 ago', ly: .50 },
+            { s: 11, v: 19, t: 'Feiras agrícolas', d: '7 a 13 set', ly: .30 },
+            { s: 12, v: 17, t: 'Construção irregular em área pública', d: '14 a 20 set', ly: .50 },
+            { s: 14, v: 30, t: 'Visitação no zoológico', d: '28 set a 4 out', ly: .14 }
+        ];
+        var amp = base - alto;
+        function yLinha(x) {
+            var y = base + Math.sin(x * .9) * 1.6 + Math.sin(x * .37) * 1.2;
+            picos.forEach(function (p) {
+                var dx = (x - xS(p.s)) / 5.5;
+                var onda = Math.exp(-dx * dx) * Math.cos(dx * 2.2);
+                /* o recuo é atenuado para o maior pico não sair do painel */
+                y -= amp * Math.sqrt(p.v / 268) * (onda < 0 ? onda * .5 : onda);
+            });
+            return y;
+        }
+        var pts = d3.range(x0, x1 + 1, 2).map(function (x) { return [x, yLinha(x)]; });
+        var clip = svg.append('defs').append('clipPath').attr('id', id + '-papel').append('rect')
+            .attr('x', x0 - 4).attr('y', 0).attr('height', F.H).attr('width', 0);
+        g.append('path').attr('d', d3.line()(pts)).attr('fill', 'none').attr('stroke', COR.marca).attr('stroke-width', 2.4)
+            .attr('stroke-linejoin', 'round').attr('clip-path', 'url(#' + id + '-papel)');
+        var agulha = g.append('g');
+        agulha.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', -F.alturaUtil * .7).attr('stroke', COR.suave).attr('stroke-width', 1.5);
+        agulha.append('circle').attr('r', 5).attr('fill', COR.acento);
+        var rotulos = picos.map(function (p, i) {
+            var px = xS(p.s), topo = base - amp * Math.sqrt(p.v / 268);
+            var r = g.append('g').attr('opacity', 0);
+            var anc = p.anc || (i === picos.length - 1 ? 'end' : (i === 0 ? 'start' : 'middle'));
+            var lx = anc === 'end' ? px + 10 : anc === 'start' ? px - 10 : px;
+            var ly = p.ly < 0 ? topo - 10 : F.vy(p.ly);
+            if (p.ly < 0) {
+                lx = px + 16; anc = 'start'; ly = topo + 14;
+            } else {
+                r.append('line').attr('x1', px).attr('x2', px).attr('y1', ly + 26).attr('y2', topo - 6)
+                    .attr('stroke', COR.fraco).attr('stroke-dasharray', '3 4');
+            }
+            T(r, lx, ly - 14, p.v + ' registros', { size: p.v > 100 ? 26 : 15, peso: 800, anc: anc, cor: p.v > 100 ? COR.acento : COR.tinta });
+            T(r, lx, ly + 4, p.t, { size: 12, anc: anc, cor: COR.tinta });
+            T(r, lx, ly + 20, p.d, { size: 11.5, anc: anc, cor: COR.suave });
+            return { el: r, x: px };
+        });
+        var CICLO = 13000;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 11900);
+            var k = seg(t, 800, 9800), sai = seg(t, 12000, 12800);
+            var xa = lerp(x0, x1, k);
+            clip.attr('width', xa - x0 + 4);
+            g.select('path').attr('stroke-width', 2.6 + .5 * Math.sin(ms / 800));
+            g.attr('opacity', 1 - sai * .85);
+            agulha.attr('transform', 'translate(' + xa + ',' + yLinha(xa) + ')').attr('opacity', k > 0 && k < 1 ? 1 : 0);
+            rotulos.forEach(function (r) {
+                r.el.attr('opacity', cl((xa - r.x) / 30) * (1 - sai));
+            });
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 13 · Muro bloco a bloco
+       Cada entrega é um bloco assentado. O muro termina de pé.
+       ============================================================== */
+    function sMuro(svg, F) {
+        var g = svg.append('g');
+        var blocos = [
+            ['1ª Reunião-Geral', 'da Rede SIGO', 'diretrizes e resultados alinhados'],
+            ['Ouvidoria Day', 'A Ouvidoria em Cena', '10º Prêmio Melhores Práticas'],
+            ['Hackathon', 'Desafio Participa DF', 'soluções para a participação social'],
+            ['A Voz da Rede', 'informativo da Rede SIGO', 'notícias e boas práticas'],
+            ['Prêmio RENOUV', 'Projeto Decisão Ágil', 'infográfico da Ouvidoria para a gestão']
+        ];
+        var bw = F.W * .29, bh = F.alturaUtil * .30, base = F.vy(.97), gap = 10;
+        var lin1 = base - bh, lin2 = base - 2 * bh - gap;
+        var pos = [
+            [F.W / 2 - bw * 1.5 - gap, lin1], [F.W / 2 - bw / 2, lin1], [F.W / 2 + bw / 2 + gap, lin1],
+            [F.W / 2 - bw - gap / 2, lin2], [F.W / 2 + gap / 2, lin2]
+        ];
+        g.append('line').attr('x1', F.W * .03).attr('x2', F.W * .97).attr('y1', base + 4).attr('y2', base + 4).attr('stroke', COR.fraco).attr('stroke-width', 2);
+        var placa = T(g, F.W / 2, lin2 - 26, 'Rede SIGO: mais integrada a cada entrega', { size: 18, peso: 800, cor: COR.acento }).attr('opacity', 0);
+        var els = blocos.map(function (b, i) {
+            var e = g.append('g');
+            e.append('rect').attr('width', bw).attr('height', bh).attr('rx', 8)
+                .attr('fill', i % 2 ? 'rgba(23,99,106,.10)' : 'rgba(38, 74, 143,.14)').attr('stroke', i % 2 ? COR.acento : COR.marca).attr('stroke-width', 2);
+            T(e, bw / 2, bh * .36, b[0], { size: 19, peso: 800 });
+            T(e, bw / 2, bh * .36 + 22, b[1], { size: 14, peso: 600, cor: COR.tinta });
+            T(e, bw / 2, bh * .36 + 44, b[2], { size: 12.5, cor: COR.suave });
+            var poeira = d3.range(4).map(function (k) {
+                return g.append('line').attr('stroke', COR.fraco).attr('stroke-width', 2).attr('stroke-linecap', 'round');
+            });
+            return { e: e, x: pos[i][0], y: pos[i][1], i: i, poeira: poeira };
+        });
+        var CICLO = 12800;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 10900);
+            var some = seg(t, 11000, 12200);
+            els.forEach(function (b) {
+                var t0 = 900 + b.i * 1350, k = seg(t, t0, t0 + 1000);
+                var y = b.y - (1 - eO(k)) * F.alturaUtil * .5 + Math.sin(ms / 1100 + b.i) * 1.5;
+                b.e.attr('transform', 'translate(' + b.x + ',' + y + ')').attr('opacity', k <= 0 ? 0 : cl(k * 3) * (1 - some));
+                var p = seg(t, t0 + 950, t0 + 1450);
+                b.poeira.forEach(function (l, j) {
+                    var lado = j < 2 ? -1 : 1, xx = lado < 0 ? b.x : b.x + b.w;
+                    var bx = lado < 0 ? b.x : b.x + bw, alt = b.y + bh;
+                    l.attr('x1', bx + lado * (4 + p * 14 * (j % 2 + 1))).attr('x2', bx + lado * (10 + p * 26 * (j % 2 + 1)))
+                        .attr('y1', alt - 4 - j % 2 * 8).attr('y2', alt - 8 - j % 2 * 14)
+                        .attr('opacity', p > 0 && p < 1 ? 1 - p : 0);
+                });
+            });
+            placa.attr('opacity', seg(t, 7900, 8700) * (1 - some));
+        };
+    }
+
+    /* ==============================================================
+       SLIDE 14 · Mapa de rota
+       Um marcador percorre a rota e para em cada decisão; o cartão
+       da parada acende. Chega ao 4º trimestre e recomeça.
+       ============================================================== */
+    function sRota(svg, F) {
+        var g = svg.append('g');
+        var paradas = [
+            { x: F.W * .20, y: F.vy(.42), t: 'Monitorar de perto', d1: 'SES, DF Legal, SEE e DETRAN', d2: 'concentram a alta da demanda' },
+            { x: F.W * .50, y: F.vy(.27), t: 'Levar boas práticas', d1: 'de DF Legal, DETRAN, PMDF', d2: 'e NOVACAP aos órgãos em alerta' },
+            { x: F.W * .80, y: F.vy(.14), t: 'Ampliar a pesquisa', d1: 'contatar o cidadão logo', d2: 'após a resposta' }
+        ];
+        var ini = [F.W * .04, F.vy(.52)], fim = [F.W * .95, F.vy(.04)];
+        var pts = [ini, [F.W * .13, F.vy(.50)], [paradas[0].x, paradas[0].y], [F.W * .36, F.vy(.40)], [paradas[1].x, paradas[1].y],
+            [F.W * .64, F.vy(.25)], [paradas[2].x, paradas[2].y], [F.W * .88, F.vy(.12)], fim];
+        var linha = d3.line().curve(d3.curveCatmullRom.alpha(.5));
+        g.append('path').attr('d', linha(pts)).attr('fill', 'none').attr('stroke', COR.fraco).attr('stroke-width', 3).attr('stroke-dasharray', '2 9').attr('stroke-linecap', 'round');
+        var feito = g.append('path').attr('d', linha(pts)).attr('fill', 'none').attr('stroke', COR.marca).attr('stroke-width', 4).attr('stroke-linecap', 'round');
+        var total = feito.node().getTotalLength();
+        feito.attr('stroke-dasharray', total + ' ' + total);
+        function lenAte(px, py) {
+            var melhor = 0, dist = 1e9;
+            for (var l = 0; l <= total; l += 2) {
+                var q = feito.node().getPointAtLength(l), dd = (q.x - px) * (q.x - px) + (q.y - py) * (q.y - py);
+                if (dd < dist) { dist = dd; melhor = l; }
+            }
+            return melhor;
+        }
+        var Ls = paradas.map(function (p) { return lenAte(p.x, p.y); }).concat([total]);
+        var bandeira = g.append('g').attr('transform', 'translate(' + fim[0] + ',' + fim[1] + ')');
+        bandeira.append('line').attr('y1', 0).attr('y2', -34).attr('stroke', COR.tinta).attr('stroke-width', 2.5);
+        bandeira.append('path').attr('d', 'M 0 -34 L 22 -27 L 0 -20 Z').attr('fill', COR.acento);
+        T(g, fim[0] - 10, fim[1] - 16, '4º trimestre', { size: 13, anc: 'end', peso: 700, cor: COR.acento });
+        var cy = F.vy(.62), cw = F.W * .28, ch = F.alturaUtil * .30;
+        var cards = paradas.map(function (p, i) {
+            var c = g.append('g');
+            var cx = Math.min(F.W * .97 - cw, Math.max(F.W * .03, p.x - cw / 2));
+            c.append('line').attr('x1', p.x).attr('x2', p.x).attr('y1', p.y + 16).attr('y2', cy).attr('stroke', COR.fraco).attr('stroke-dasharray', '3 5');
+            var box = c.append('rect').attr('x', cx).attr('y', cy).attr('width', cw).attr('height', ch).attr('rx', 12)
+                .attr('fill', 'rgba(38, 74, 143,.08)').attr('stroke', COR.marca);
+            T(c, cx + 18, cy + 34, (i + 1) + '. ' + p.t, { size: 19, peso: 800, anc: 'start' });
+            T(c, cx + 18, cy + 60, p.d1, { size: 13.5, anc: 'start', cor: COR.suave });
+            T(c, cx + 18, cy + 80, p.d2, { size: 13.5, anc: 'start', cor: COR.suave });
+            var pino = g.append('g').attr('transform', 'translate(' + p.x + ',' + p.y + ')');
+            var aro = pino.append('circle').attr('r', 15).attr('fill', COR.fundo).attr('stroke', COR.marca).attr('stroke-width', 3);
+            var numero = T(pino, 0, 5, String(i + 1), { size: 14, peso: 800 });
+            return { c: c, box: box, aro: aro, numero: numero };
+        });
+        var marcador = g.append('circle').attr('r', 9).attr('fill', COR.acento);
+        var trechos = [[800, 2600, 0, Ls[0]], [3900, 5600, Ls[0], Ls[1]], [6900, 8600, Ls[1], Ls[2]], [9900, 10900, Ls[2], Ls[3]]];
+        var CICLO = 13000;
+        return function (ms) {
+            var t = ritmo(ms, CICLO, 12000), L = 0;
+            trechos.forEach(function (tr) { if (t >= tr[0]) L = lerp(tr[2], tr[3], eS(seg(t, tr[0], tr[1]))); });
+            var some = seg(t, 12100, 12800);
+            if (some > 0) L = L * (1 - eS(some));
+            var q = feito.node().getPointAtLength(L);
+            marcador.attr('r', 9 + 1.5 * Math.sin(ms / 400)).attr('cx', q.x).attr('cy', q.y).attr('opacity', 1 - some * .6);
+            feito.attr('stroke-dashoffset', total - L);
+            cards.forEach(function (c, i) {
+                var on = L >= Ls[i] - 2 ? 1 : 0;
+                c.c.attr('opacity', .35 + .65 * on);
+                c.box.attr('stroke-width', on ? 2.5 : 1).attr('fill', on ? 'rgba(38, 74, 143,.16)' : 'rgba(38, 74, 143,.05)');
+                c.aro.attr('fill', on ? COR.marca : COR.fundo);
+                c.numero.attr('fill', on ? COR.claro : COR.tinta);
+            });
+        };
+    }
+
+    function ligar() {
+        /* com WebGL quem desenha é mira/cenas-3d.js; sem WebGL, estas cenas 2D assumem */
+        if (window.__MIRA3D__) return;
+        deriva('bg-capa');
+        cena('st-vozes', sVozes);
+        cena('st-painel', sPia);
+        cena('st-horta', sHorta);
+        cena('st-esteira', sEsteira);
+        cena('st-filas', sFilas);
+        cena('st-cidade', sCidade);
+        cena('st-sopa', sBaloes);
+        cena('st-portas', sPortas);
+        cena('st-cesta', sCesta);
+        cena('st-termo', sTermo);
+        cena('st-sismo', sSismo);
+        cena('st-muro', sMuro);
+        cena('st-rota', sRota);
+        deriva('bg-fim');
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar);
+    else ligar();
+})();
+</script>
+
+<script>
+/* ==============================================================
+   Navegação slide a slide: setas, PageUp/Down e espaço.
+
+   As guardas importam: durante a EDIÇÃO (tecla E) e a PINTURA
+   (tecla P) o teclado pertence a esses modos. Sem isso, arrastar
+   um elemento com a seta trocaria de slide no meio da edição.
+   ============================================================== */
+(function () {
+    'use strict';
+    var secs = Array.prototype.slice.call(document.querySelectorAll('body > section'));
+    function atual() {
+        var meio = window.innerHeight / 2, achado = 0;
+        secs.forEach(function (s, i) {
+            var r = s.getBoundingClientRect();
+            if (r.top <= meio && r.bottom > meio) achado = i;
+        });
+        return achado;
+    }
+    function ir(d) {
+        var de = atual(), i = Math.max(0, Math.min(secs.length - 1, de + d));
+        if (i === de) return;
+        secs[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (document.body.classList.contains('me-on') || document.body.classList.contains('md-on')) return;
+        var t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'Spacebar'].indexOf(e.key) !== -1) { e.preventDefault(); ir(1); }
+        else if (['ArrowUp', 'ArrowLeft', 'PageUp'].indexOf(e.key) !== -1) { e.preventDefault(); ir(-1); }
+    });
+
+    /* ---------- tela cheia (F11) e mudança de tamanho ----------
+       A altura dos slides muda, mas a rolagem fica no pixel antigo e a
+       tela pararia entre dois slides. Guarda o slide atual e volta a ele. */
+    var noSlide = atual(), largura = window.innerWidth, altura = window.innerHeight, ajuste = null;
+    function alinhar() { secs[noSlide].scrollIntoView({ behavior: 'instant', block: 'start' }); }
+    window.addEventListener('scroll', function () {
+        if (window.innerWidth === largura && window.innerHeight === altura) noSlide = atual();
+    }, { passive: true });
+    var celular = window.matchMedia('(orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) and (max-width: 1000px)');
+    window.addEventListener('resize', function () {
+        if (celular.matches && window.innerWidth === largura) { altura = window.innerHeight; return; }
+        largura = window.innerWidth; altura = window.innerHeight;
+        alinhar();
+        clearTimeout(ajuste);
+        ajuste = setTimeout(alinhar, 200);
+    });
+
+    /* ---------- desenho (tecla P) pertence AO SLIDE ----------
+       O mira-draw pinta num <canvas> único, fixo sobre a janela: sem
+       isto, o traço feito num slide fica pairando sobre todos os outros,
+       como se você tivesse riscado a tela e não o slide.
+
+       Aqui os traços são guardados por slide e trocados junto com ele:
+       sai do slide, o desenho sai; volta, o desenho volta. Usa a API
+       pública `getShapes`/`setShapes` do mira-draw, sem tocar no módulo.
+
+       No palco do mira-remote o desenho é da shell (modelo global
+       sincronizado com o celular), então lá isto não se mete. */
+    var porSlide = {}, ultimo = -1;
+    function trocarDesenho() {
+        if (window.__MIRA_REMOTE_STAGE__) return;
+        var md = window.miraDraw;
+        if (!md || !md.getShapes || !md.setShapes) return;   // deck sem a caneta
+        var i = atual();
+        if (i === ultimo) return;
+        if (ultimo >= 0) porSlide[ultimo] = md.getShapes();  // guarda o que estava
+        ultimo = i;
+        md.setShapes(porSlide[i] || []);
+    }
+    window.addEventListener('load', function () { ultimo = atual(); });
+    window.addEventListener('scroll', trocarDesenho, { passive: true });
+})();
+</script>
+
+<script src="mira/cenas-3d.js"></script>
+</body>
+</html>
