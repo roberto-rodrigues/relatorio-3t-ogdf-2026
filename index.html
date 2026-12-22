@@ -1857,7 +1857,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
 
 <script>
 /* ==============================================================
-   Navegação slide a slide: setas, PageUp/Down e espaço.
+   Navegação slide a slide: clique, setas, PageUp/Down e espaço.
 
    As guardas importam: durante a EDIÇÃO (tecla E) e a PINTURA
    (tecla P) o teclado pertence a esses modos. Sem isso, arrastar
@@ -1887,6 +1887,32 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
         if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'Spacebar'].indexOf(e.key) !== -1) { e.preventDefault(); ir(1); }
         else if (['ArrowUp', 'ArrowLeft', 'PageUp'].indexOf(e.key) !== -1) { e.preventDefault(); ir(-1); }
     });
+
+    /* ---------- clique ou toque no slide: avança ----------
+       Não conta como clique: arrastar a cena 3D, segurar, duplo clique
+       (que recentraliza a cena), selecionar texto e clicar em links.
+       O ouvinte fica em cada slide porque o Safari do iPhone não entrega
+       ao documento o toque em elementos comuns. */
+    var toque = null;
+    window.addEventListener('pointerdown', function (e) {
+        toque = e.isPrimary ? { x: e.clientX, y: e.clientY, t: Date.now(), longe: false } : null;
+    }, true);
+    window.addEventListener('pointermove', function (e) {
+        if (toque && e.isPrimary && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 8) toque.longe = true;
+    }, true);
+    function avancar(e) {
+        var t = toque; toque = null;
+        if (document.body.classList.contains('me-on') || document.body.classList.contains('md-on')) return;
+        if (e.defaultPrevented || e.detail > 1 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        if (!t || t.longe || Date.now() - t.t > 600) return;
+        if (e.target.closest('a, button, input, textarea, select, label, [contenteditable="true"]')) return;
+        if (String(window.getSelection())) return;
+        /* slide mais alto que a tela (celular): mostra o resto antes de avançar */
+        var falta = secs[atual()].getBoundingClientRect().bottom - window.innerHeight;
+        if (falta > 24) window.scrollBy({ top: Math.min(falta, window.innerHeight * .85), behavior: 'smooth' });
+        else ir(1);
+    }
+    secs.forEach(function (s) { s.addEventListener('click', avancar); });
 
     /* ---------- tela cheia (F11) e mudança de tamanho ----------
        A altura dos slides muda, mas a rolagem fica no pixel antigo e a
