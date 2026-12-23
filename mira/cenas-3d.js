@@ -18,6 +18,7 @@
         renderer = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     } catch (e) { return; }            /* sem WebGL: as cenas 2D assumem */
     window.__MIRA3D__ = true;
+    document.documentElement.classList.add('tres-d');
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T3.PCFSoftShadowMap;
 
@@ -71,8 +72,9 @@
        segue o relógio normal, então a cena nunca congela. */
     var VELOCIDADE = .75, PAUSA = 20000;
     function ritmo(ms, ciclo, cheio) {
-        var ida = cheio / VELOCIDADE, m = ms % (ida + PAUSA + ciclo - cheio);
-        if (m < ida) return m * VELOCIDADE;
+        var v = CEL.matches ? 1.5 : VELOCIDADE;       /* no celular os dados chegam logo: quem rola não espera */
+        var ida = cheio / v, m = ms % (ida + PAUSA + ciclo - cheio);
+        if (m < ida) return m * v;
         return m < ida + PAUSA ? cheio : cheio + m - ida - PAUSA;
     }
 
@@ -158,7 +160,8 @@
 
     /* ---------- motor: uma cena por slide ---------- */
     var cenas = [], V = new T3.Vector3();
-    /* celular: a cena ocupa só o seu palco e os números vão para a tabela (.dados) */
+    /* celular: cada cena tem composição própria, em pé, com 8 unidades de largura
+       e `cel` de altura; os dados ficam ao lado de cada objeto (c.P = true) */
     var CEL = window.matchMedia('(orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) and (max-width: 1000px)');
 
     function cena(svgId, o, construir) {
@@ -178,7 +181,7 @@
             scene: new T3.Scene(), raiz: new T3.Group(), rotulos: [],
             cam: new T3.PerspectiveCamera(24, 16 / 9, .1, 160),
             visto: 0, relogio: null, fase: 0, solto: true, W: 0, H: 0, desce: o.desce === undefined ? .055 : o.desce,
-            balanco: o.balanco === undefined ? .2 : o.balanco, cel: o.cel, sol: null, legenda: []
+            balanco: o.balanco === undefined ? .2 : o.balanco, cel: o.cel, sol: null, P: false
         };
         c.scene.add(c.raiz);
         c.scene.add(new T3.HemisphereLight(COR.claro, COR.luzChao, 2.1));
@@ -191,17 +194,16 @@
         sol.shadow.normalBias = .03;
         Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 11, bottom: -8, near: 1, far: 40 });
         c.scene.add(sol); c.sol = sol;
-        /* o recorte que aparece no celular define a proporção do palco */
-        if (o.cel) palco.style.setProperty('--ar', ((o.cel[2] - o.cel[0]) * (o.cel[4] || 1) * 16 / 9 / (o.cel[3] - o.cel[1])).toFixed(3));
+        c.scene.add(sol.target);
+        if (o.cel) palco.style.setProperty('--ar', (8 / o.cel).toFixed(3));
         if (o.chao !== false) {
             var chao = new T3.Mesh(new T3.PlaneGeometry(90, 60), new T3.ShadowMaterial({ opacity: .13 }));
             chao.rotation.x = -Math.PI / 2;
             chao.receiveShadow = true;
-            c.scene.add(chao);
+            c.scene.add(chao); c.chao = chao;
         }
         var pos = o.pos || [0, 5.2, 17], alvo = o.alvo || [0, 2.6, 0];
         /* lente longa: menos distorção nas bordas, comparação mais justa */
-        c.cam.position.set(0, 1, 2).fromArray(pos).sub(V.fromArray(alvo)).multiplyScalar(1.51).add(V);
 
         /* a roda simples troca de slide; só Ctrl + roda (ou pinça) dá zoom */
         tela.addEventListener('wheel', function (e) { if (!e.ctrlKey) e.stopImmediatePropagation(); }, { passive: true });
@@ -210,8 +212,20 @@
         ctl.enablePan = false; ctl.enableDamping = true; ctl.dampingFactor = .07;
         ctl.minDistance = 12; ctl.maxDistance = 40;
         ctl.minPolarAngle = .35; ctl.maxPolarAngle = 1.54;
-        ctl.target.set(alvo[0], alvo[1], alvo[2]);
-        ctl.update(); ctl.saveState();
+        c.mirar = function () {
+            if (c.P) {
+                c.cam.position.set(0, .2, 1).normalize().multiplyScalar(o.cel / 2 / Math.tan(Math.PI / 15) + .8);
+                c.cam.position.y += o.cel / 2;
+                ctl.target.set(0, o.cel / 2, 0);
+            } else {
+                c.cam.position.fromArray(pos).sub(V.fromArray(alvo)).multiplyScalar(1.51).add(V);
+                ctl.target.set(alvo[0], alvo[1], alvo[2]);
+            }
+            sol.target.position.y = c.P ? o.cel / 2 : 0;
+            sol.position.y = 13 + sol.target.position.y;
+            if (c.chao) c.chao.visible = !c.P;
+            ctl.update(); ctl.saveState();
+        };
         var volta = null;
         ctl.addEventListener('start', function () { c.solto = false; clearTimeout(volta); });
         ctl.addEventListener('end', function () { volta = setTimeout(function () { c.solto = true; }, 2500); });
@@ -241,22 +255,24 @@
             c.rotulos.push(r);
             return r;
         };
-        c.quadro = construir(c.raiz, c);
+        /* monta (ou remonta, se o aparelho mudar de modo) a cena */
+        c.montar = function () {
+            c.raiz.traverse(function (x) {
+                if (x.geometry) x.geometry.dispose();
+                if (x.material) x.material.dispose();
+            });
+            c.raiz.clear(); camada.textContent = ''; c.rotulos = [];
+            c.P = !!o.cel && CEL.matches; c.relogio = null;
+            c.quadro = construir(c.raiz, c);
+            c.mirar();
+        };
+        c.montar();
         new IntersectionObserver(function (es) {
-            es.forEach(function (e) { c.visto = e.intersectionRatio; if (c.visto < .6) c.relogio = null; });
+            es.forEach(function (e) { c.visto = e.intersectionRatio; if (c.visto < (c.P ? .02 : .6)) c.relogio = null; });
         }, { threshold: [0, .02, .3, .6, .9] }).observe(palco);
         cenas.push(c);
     }
 
-    /* mostra só o trecho [x0, y0, x1, y1] do quadro 16:9 de computador;
-       o quinto valor é a fração visível de cada vez: a câmera passeia pelo resto */
-    function enquadrar(c, ms) {
-        var q = c.cel, lw = (q[2] - q[0]) * 16 / 9 * (q[4] || 1), lh = q[3] - q[1];
-        var H = Math.min(c.w / lw, c.h / lh), W = H * 16 / 9, cx = (q[0] + q[2]) / 2;
-        if (q[4]) cx -= Math.cos(ms / 3800) * (q[2] - q[0]) * (1 - q[4]) / 2;
-        c.cam.aspect = 16 / 9;
-        c.cam.setViewOffset(W, H, cx * W - c.w / 2, (q[1] + q[3]) / 2 * H - c.h / 2 - H * c.desce, c.w, c.h);
-    }
     /* fora da tela, devolve a memória: celular tem pouca */
     function soltar(c) {
         if (!c.W) return;
@@ -271,7 +287,7 @@
         var W = Math.round(w * dpr), H = Math.round(h * dpr);
         if (W !== c.W || H !== c.H || c.modo !== CEL.matches) {
             c.modo = CEL.matches;
-            c.legenda.forEach(function (e) { e.visible = !c.modo; });   /* sem o texto, a bolinha não diz nada */
+            if (c.P !== (!!c.cel && c.modo)) c.montar();
             c.W = c.tela.width = W; c.H = c.tela.height = H; c.w = w; c.h = h;
             c.cam.fov = 24;
             if (c.modo && !c.cel) {                   /* capa em pé: o conjunto de esferas gira junto */
@@ -279,38 +295,35 @@
                 c.raiz.rotation.z = pe ? Math.PI / 2 : 0;
                 if (pe) c.cam.fov = 42;
                 c.cam.clearViewOffset(); c.cam.aspect = w / h; c.cam.updateProjectionMatrix();
-            } else if (c.modo) enquadrar(c, 0);
+            } else if (c.modo) { c.cam.clearViewOffset(); c.cam.aspect = w / h; c.cam.updateProjectionMatrix(); }
             else {
                 c.raiz.rotation.z = 0;
                 c.cam.aspect = w / h;
                 c.cam.updateProjectionMatrix();
                 c.cam.setViewOffset(w, h, 0, -h * c.desce, w, h);     /* abre espaço para o título */
             }
-            c.camada.style.fontSize = 16 * h / 720 + 'px';
+            c.camada.style.fontSize = 16 * (c.P ? w / 378 : h / 720) + 'px';
         }
         return true;
     }
 
     var tamW = 0, tamH = 0, antes = 0;
-    function t0(c, ms) { return c.relogio === null ? 0 : ms - c.relogio; }
     function laco(ms) {
         requestAnimationFrame(laco);
         var dt = Math.min(60, ms - antes); antes = ms;
         cenas.forEach(function (c) {
             if (c.visto <= 0) { if (CEL.matches) soltar(c); return; }
             if (!medir(c)) return;
-            if (c.modo && c.cel && c.cel[4]) enquadrar(c, t0(c, ms));
-            if (c.visto >= .6 && c.relogio === null) c.relogio = ms;
+            if (c.visto >= (c.P ? .3 : .6) && c.relogio === null) c.relogio = ms;
             var t = c.relogio === null ? 0 : ms - c.relogio;
             if (c.solto) c.fase += dt;
-            c.raiz.rotation.y = Math.sin(c.fase / 3600) * c.balanco;
+            c.raiz.rotation.y = Math.sin(c.fase / 3600) * (c.P ? .09 : c.balanco);
             c.quadro(t, ms);
             c.ctl.update();
             if (tamW !== c.W || tamH !== c.H) { renderer.setSize(c.W, c.H, false); tamW = c.W; tamH = c.H; }
             renderer.render(c.scene, c.cam);
             c.ctx.clearRect(0, 0, c.W, c.H);
             c.ctx.drawImage(renderer.domElement, 0, 0);
-            if (c.modo) return;                        /* no celular os textos estão na tabela */
             c.rotulos.forEach(function (r) {
                 V.copy(r.p); r.pai.localToWorld(V); V.project(c.cam);
                 r.el.style.opacity = r.op;
@@ -339,24 +352,33 @@
 
     /* ============ 2 · Caixa de vidro que enche de cartas ============ */
     function vozes(raiz, c) {
-        var X = -3.6, H = 5.4, MAX = 100000, ANT = 78930, ATUAL = 90155, N = 34, hf = H / N;
-        cuba(raiz, 4.8, H, 3.2, X, 0, 0);
-        var g = geoBarra(4.4, 2.8, .08), claras = [mat(COR.leve), mat(COR.medio)], fortes = [mat(COR.marca), mat(COR.tom2)];
+        var P = c.P, X = P ? -1.3 : -3.6, Y = P ? 3.3 : 0, W = P ? 3.9 : 4.8, D = P ? 2.4 : 3.2, H = P ? 4.2 : 5.4, MAX = 100000, ANT = 78930, ATUAL = 90155, N = 34, hf = H / N;
+        cuba(raiz, W, H, D, X, Y, 0);
+        var g = geoBarra(W - .4, D - .4, .08), claras = [mat(COR.leve), mat(COR.medio)], fortes = [mat(COR.marca), mat(COR.tom2)];
         var folhas = faixa(N).map(function (i) {
-            var o = por(raiz, g, ((i + .5) * MAX / N > ANT ? fortes : claras)[i % 2], X + (sorte(i) - .5) * .16, i * hf + .02, (sorte(i + 50) - .5) * .16);
+            var o = por(raiz, g, ((i + .5) * MAX / N > ANT ? fortes : claras)[i % 2], X + (sorte(i) - .5) * .16, Y + i * hf + .02, (sorte(i + 50) - .5) * .16);
             return o;
         });
-        var yA = H * ANT / MAX;
-        [1.66, -1.66].forEach(function (z) { tracejado(raiz, X - 2.6, X + 2.6, yA, z); });
-        c.rotulo(raiz, X - 2.75, yA, 1.66, [['2025', 15, 600, COR.suave], ['78.930', 17, 700]], 'd');
+        var yA = Y + H * ANT / MAX, XD = X + W / 2 + .4;
+        [D / 2 + .06, -D / 2 - .06].forEach(function (z) { tracejado(raiz, X - W / 2 - .2, X + W / 2 + .2, yA, z); });
+        if (P) c.rotulo(raiz, XD, yA - .35, 0, [['78.930', 18, 700, COR.suave], ['em 2025', 13.5, 500, COR.suave]], 'e');
+        else c.rotulo(raiz, X - 2.75, yA, 1.66, [['2025', 15, 600, COR.suave], ['78.930', 17, 700]], 'd');
         var cartas = faixa(13).map(function (i) {
-            return { o: envelope(raiz, 1.25), t0: 1000 + i * 490, x: X + (sorte(i) - .5) * 2.2, z: (sorte(i + 9) - .5) * 1.4, i: i };
+            return { o: envelope(raiz, P ? 1 : 1.25), t0: 1000 + i * 490, x: X + (sorte(i) - .5) * 2.2, z: (sorte(i + 9) - .5) * 1.4, i: i };
         });
-        c.rotulo(raiz, 4.2, 5.2, 0, [['3º trimestre 2025', 16, 600, COR.suave], ['78.930', 28, 700, COR.suave]]);
-        var extra = c.rotulo(raiz, X + 2.95, H * (ANT + ATUAL) / 2 / MAX, 0, [['+11.225', 20, 800, COR.marca]], 'e');
-        var v26 = c.rotulo(raiz, 4.2, 3.72, 0, [['3º trimestre 2026', 17, 600, COR.suave], ['0', 74, 800]]);
-        var ganho = c.rotulo(raiz, 4.2, 1.95, 0, [['+14,2% sobre 2025', 42, 800, COR.marca], ['+11.225 manifestações', 17, 500, COR.suave]]);
-        var meses = [['julho', '+15,9%'], ['agosto', '+17,9%'], ['setembro', '+9,2%']].map(function (m, i) {
+        if (!P) c.rotulo(raiz, 4.2, 5.2, 0, [['3º trimestre 2025', 16, 600, COR.suave], ['78.930', 28, 700, COR.suave]]);
+        var extra = c.rotulo(raiz, P ? XD : X + 2.95, P ? yA + .55 : H * (ANT + ATUAL) / 2 / MAX, 0, [['+11.225', P ? 22 : 20, 800, COR.marca]], 'e');
+        var v26 = P ? c.rotulo(raiz, 0, 9.5, 0, [['manifestações no 3º trimestre de 2026', 14, 600, COR.suave], ['0', 58, 800]]) : c.rotulo(raiz, 4.2, 3.72, 0, [['3º trimestre 2026', 17, 600, COR.suave], ['0', 74, 800]]);
+        var ganho = P ? c.rotulo(raiz, XD, Y + 1.35, 0, [['+14,2%', 32, 800, COR.marca], ['sobre 2025', 14, 600, COR.suave]], 'e') : c.rotulo(raiz, 4.2, 1.95, 0, [['+14,2% sobre 2025', 42, 800, COR.marca], ['+11.225 manifestações', 17, 500, COR.suave]]);
+        if (P) c.rotulo(raiz, 0, 2.62, 0, [['crescimento em cada mês, sobre 2025', 13.5, 600, COR.suave]]);
+        var bm = [];
+        var meses = [['julho', '+15,9%', 15.9], ['agosto', '+17,9%', 17.9], ['setembro', '+9,2%', 9.2]].map(function (m, i) {
+            if (P) {
+                var x = (i - 1) * 2.4, hm = m[2] * .05;
+                bm.push({ o: barra(raiz, 1.5, hm, .7, mat(COR.medio), x, .75, 0, .1), h: hm });
+                c.rotulo(raiz, x, .36, .3, [[m[0], 14.5, 600]]);
+                return c.rotulo(raiz, x, .75 + hm + .45, 0, [[m[1], 20, 800, COR.marca]]);
+            }
             return c.rotulo(raiz, 2.2 + i * 2, .45, 0, [[m[1], 20, 700], [m[0], 15, 500, COR.suave]]);
         });
         return function (ms) {
@@ -367,11 +389,12 @@
             v26.txt(1, num(v));
             ganho.op = extra.op = seg(t, 7400, 8200) * some;
             meses.forEach(function (m) { m.op = seg(t, 8300, 9100) * some; });
-            var topo = v / MAX * H;
+            bm.forEach(function (b, i) { alto(b.o, b.h * eS(seg(t, 7600 + i * 300, 8700 + i * 300)) * some * (1 + .03 * Math.sin(ms / 700 + i))); });
+            var topo = Y + v / MAX * H;
             cartas.forEach(function (k) {
                 var q = seg(t, k.t0, k.t0 + 950);
                 k.o.visible = q > 0 && q < 1;
-                k.o.position.set(k.x, lerp(7.2, topo + .2, q * q), k.z);
+                k.o.position.set(k.x, lerp(P ? Y + H + 1 : 7.2, topo + .2, q * q), k.z);
                 k.o.rotation.set(q * 2 + k.i, k.i, Math.sin(q * 5 + k.i) * .5);
             });
         };
@@ -379,29 +402,35 @@
 
     /* ============ 3 · Dois tanques: demanda, tempo e transbordo ============ */
     function tanques(raiz, c) {
-        var H = 3.1, BASE = .95, W = 4, DP = 2.4;
+        var P = c.P, Y = P ? 3.7 : 0, H = P ? 2.6 : 3.1, BASE = Y + .95, W = P ? 2.8 : 4, DP = P ? 1.7 : 2.4, XT = P ? 1.98 : 5;
         var anos = [
-            { ano: '2025', dem: '78.930', q: 78930, dias: 9.1, prazo: '97,8%', fora: 2.2, x: -5, t0: 1000 },
-            { ano: '2026', dem: '90.155', q: 90155, dias: 9.7, prazo: '93,0%', fora: 7, x: 5, t0: 4800 }
+            { ano: '2025', dem: '78.930', q: 78930, dias: 9.1, prazo: '97,8%', fora: 2.2, x: -XT, t0: 1000 },
+            { ano: '2026', dem: '90.155', q: 90155, dias: 9.7, prazo: '93,0%', fora: 7, x: XT, t0: 4800 }
         ];
         var metal = mat(COR.metal, { roughness: .3, metalness: .35 });
         anos.forEach(function (a, i) {
             cuba(raiz, W, H, DP, a.x, BASE, 0);
-            por(raiz, new T3.BoxGeometry(W + 1.3, .08, DP + 1.1), mat(COR.pedra), a.x, .04, 0);
+            por(raiz, new T3.BoxGeometry(W + (P ? .9 : 1.3), .08, DP + 1.1), mat(COR.pedra), a.x, Y + .04, 0);
             a.agua = barra(raiz, W - .1, 1, DP - .1, mat(COR.medio, { transparent: true, opacity: .7, roughness: .15 }), a.x, BASE, 0, .05);
-            a.poca = barra(raiz, W + 1.2, 1, DP + 1, mat(COR.alerta, { roughness: .3 }), a.x, .08, 0, .2);
-            faixa(2).forEach(function (k) { barra(raiz, .24, BASE - .08, DP - .3, metal, a.x + (k ? 1 : -1) * 1.5, .08, 0, .05); });
+            a.poca = barra(raiz, W + (P ? .8 : 1.2), 1, DP + 1, mat(COR.alerta, { roughness: .3 }), a.x, Y + .08, 0, .2);
+            faixa(2).forEach(function (k) { barra(raiz, .24, .87, DP - .3, metal, a.x + (k ? 1 : -1) * (W / 2 - .5), Y + .08, 0, .05); });
             var cano = cil(raiz, .14, 1.4, metal, a.x - .6, BASE + H + 1.05, 0); cano.rotation.z = Math.PI / 2;
             cil(raiz, .14, .55, metal, a.x, BASE + H + .85, 0);
             a.reg = por(raiz, new T3.BoxGeometry(.7, .1, .16), mat(COR.tinta), a.x - .6, BASE + H + 1.32, 0);
             a.jato = cil(raiz, .5, 1, mat(COR.medio, { transparent: true, opacity: .85 }), a.x, 0, 0);
             a.gotas = faixa(10).map(function () { return esf(raiz, .085, mat(COR.tom3), 0, 0, 0); });
+            if (P) c.rotulo(raiz, a.x, BASE + H + 2.35, 0, [[a.ano, 21, 800, i ? COR.marca : COR.suave], [a.dem, 29, 800], ['manifestações', 14, 500, COR.suave]]);
+            else {
             c.rotulo(raiz, a.x - 2, BASE + H + 1.1, 0, [[a.ano, 29, 800, i ? COR.marca : COR.suave]], 'd');
             c.rotulo(raiz, a.x + .4, BASE + H + 1.05, 0, [[a.dem, 22, 800], ['manifestações', 14, 500, COR.suave]], 'e');
+            }
             a.nivel = c.rotulo(raiz, a.x, BASE + H * .5, DP / 2, [[dec(a.dias) + ' dias', 22, 700], ['tempo médio', 15, 600]]);
-            a.rot = c.rotulo(raiz, a.x, -.55, 1.9, [[a.prazo + ' no prazo', i ? 34 : 25, 800, i ? COR.marca : COR.suave], ['fora do prazo: ' + dec(a.fora) + '%', i ? 20 : 17, 700, COR.alerta]]);
+            a.rot = c.rotulo(raiz, a.x, P ? Y - 1.05 : -.55, P ? 1 : 1.9, P ? [[a.prazo, 26, 800, i ? COR.marca : COR.suave], ['no prazo', 14, 600], [dec(a.fora) + '% fora do prazo', 15.5, 700, COR.alerta]] : [[a.prazo + ' no prazo', i ? 34 : 25, 800, i ? COR.marca : COR.suave], ['fora do prazo: ' + dec(a.fora) + '%', i ? 20 : 17, 700, COR.alerta]]);
         });
-        var delta = [[4.6, '+14,2%', 'demanda', COR.marca, 36], [2.6, '+0,6 dia', 'tempo médio', COR.suave, 21], [.5, '+4,8 p.p.', 'fora do prazo', COR.alerta, 36]]
+        if (P) por(raiz, new T3.BoxGeometry(7.4, .02, .02), mat(COR.cinza), 0, 1.55, 0, false);
+        var delta = P ? [['+14,2%', 'demanda', COR.marca, 25], ['+0,6 dia', 'tempo médio', COR.tinta, 21], ['+4,8 p.p.', 'fora do prazo', COR.alerta, 25]].map(function (d, i) {
+            return c.rotulo(raiz, (i - 1) * 2.65, .65, 0, [[d[0], d[3], 800, d[2]], [d[1], 14, 600, COR.suave]]);
+        }) : [[4.6, '+14,2%', 'demanda', COR.marca, 36], [2.6, '+0,6 dia', 'tempo médio', COR.suave, 21], [.5, '+4,8 p.p.', 'fora do prazo', COR.alerta, 36]]
             .map(function (d) { return c.rotulo(raiz, 0, d[0], 0, [[d[1], d[4], 800, d[3]], [d[2], 16, 600, COR.suave]]); });
         return function (ms) {
             var t = ritmo(ms, 13200, 11200), ralo = eS(seg(t, 11600, 12900));
@@ -420,7 +449,7 @@
                 a.gotas.forEach(function (g, j) {
                     g.visible = j < ativos;
                     var u = ((ms + j * 1700 / (ativos || 1)) % 1700) / 1700, lado = j % 2 ? 1 : -1;
-                    g.position.set(a.x + lado * (W / 2 + .12 + u * .35), BASE + H - (BASE + H - .3) * u * u + Math.sin(u * 3.14) * .2, (sorte(j) - .5) * DP * .8);
+                    g.position.set(a.x + lado * (W / 2 + .12 + u * .35), BASE + H - (BASE + H - Y - .3) * u * u + Math.sin(u * 3.14) * .2, (sorte(j) - .5) * DP * .8);
                 });
             });
             delta.forEach(function (d) { d.op = seg(t, 8400, 9200) * (1 - seg(t, 11400, 11900)); });
@@ -431,14 +460,15 @@
     function horta(raiz, c) {
         var dados = [['Reclamação', 61656, 75016, '+21,7%'], ['Solicitação', 7601, 6559, '−13,7%'], ['Elogio', 5657, 5368, '−5,1%'],
             ['Denúncia', 2757, 2570, '−6,8%'], ['Informação', 835, 436, '−47,8%'], ['Sugestão', 424, 206, '−51,4%']];
-        var HB = 3.1, y0 = .5;
-        barra(raiz, 16.4, y0, 3, mat(COR.terra, { roughness: .95 }), 0, 0, 0, .3);
+        var P = c.P, HB = P ? 2.15 : 3.1, y0 = .5;
+        function piso(i) { return P ? (i < 3 ? 6.15 : 1.05) : 0; }
+        (P ? [0, 3] : [0]).forEach(function (i) { barra(raiz, P ? 7.7 : 16.4, y0 - (P ? .1 : 0), P ? 1.9 : 3, mat(COR.terra, { roughness: .95 }), 0, piso(i) + (P ? .1 : 0), 0, .3); });
         var folhaG = new T3.SphereGeometry(1, 18, 12), verde = mat(COR.verde, { roughness: .6 }), palido = mat(COR.palido, { roughness: .7 });
-        var ano = c.rotulo(raiz, 8, 5.55, 0, [['2025', 27, 800, COR.suave], ['tracejado: altura de 2025', 15, 500, COR.suave]], 'd');
+        var ano = c.rotulo(raiz, P ? 3.8 : 8, P ? 10.95 : 5.55, 0, [['2025', P ? 24 : 27, 800, COR.suave], ['tracejado: altura de 2025', P ? 13.5 : 15, 500, COR.suave]], 'd');
         var ps = dados.map(function (d, i) {
-            var x = -6.8 + 2.72 * i, p = new T3.Group(); p.position.set(x, y0, 0); raiz.add(p);
-            var h25 = HB * (i ? 1 : 1.15), share = .16 + .62 * Math.sqrt(d[2] / 90155);
-            tracejado(raiz, x - .75, x + .75, y0 + h25, .2);
+            var x = P ? (i % 3 - 1) * 2.55 : -6.8 + 2.72 * i, yi = piso(i) + y0, p = new T3.Group(); p.position.set(x, yi, 0); raiz.add(p);
+            var h25 = HB * (i ? 1 : 1.15), share = (P ? .72 : 1) * (.16 + .62 * Math.sqrt(d[2] / 90155));
+            tracejado(raiz, x - .75, x + .75, yi + h25, .2);
             var caule = por(p, new T3.CylinderGeometry(i ? .06 : .1, i ? .08 : .14, 1, 12), i ? palido : verde, 0, 0, 0);
             var folhas = faixa(5).map(function (j) {
                 var f = por(p, folhaG, i ? palido : verde), a = j * 2.4;
@@ -446,8 +476,8 @@
                 return { o: f, k: .2 + .14 * j, a: a, s: share * (1 - j * .09) };
             });
             var flor = esf(p, i ? .2 : .34, mat(i ? COR.medio : COR.marca, { roughness: .35 }), 0, 0, 0);
-            var val = c.rotulo(p, 0, 0, 0, [['', i ? 18 : 34, i ? 600 : 800, i ? COR.suave : COR.marca], [d[3], i ? 20 : 27, 800, i ? COR.tinta : COR.marca]]);
-            c.rotulo(raiz, x, -.5, 1.5, [[d[0], 18, 700], ['2025: ' + num(d[1]), 14, 500, COR.suave]]);
+            var val = c.rotulo(p, 0, 0, 0, [['', P ? (i ? 17 : 25) : i ? 18 : 34, i ? 600 : 800, i ? COR.suave : COR.marca], [d[3], P ? (i ? 19 : 22) : i ? 20 : 27, 800, i ? COR.tinta : COR.marca]]);
+            c.rotulo(raiz, x, P ? piso(i) - .4 : -.5, P ? .9 : 1.5, [[d[0], P ? 16 : 18, 700], ['2025: ' + num(d[1]), P ? 13.5 : 14, 500, COR.suave]]);
             return { d: d, i: i, p: p, caule: caule, folhas: folhas, flor: flor, val: val, h25: h25 };
         });
         return function (ms) {
@@ -464,7 +494,7 @@
                     f.o.position.set(Math.cos(f.a) * s * .85, h * f.k + .1, Math.sin(f.a) * s * .85);
                 });
                 p.flor.position.y = h;
-                p.val.p.y = h + (p.i ? .8 : 1.1);
+                p.val.p.y = (P ? Math.max(h, p.h25) : h) + (P ? (p.i ? .72 : .95) : p.i ? .8 : 1.1);
                 p.val.txt(0, num(v)); p.val.txt(1, k > .05 ? p.d[3] : '\u00a0');
             });
         };
@@ -473,27 +503,27 @@
     /* ============ 5 · Esteira que separa por prazo ============ */
     function esteira(raiz, c) {
         var fx = [['Até 5 dias', 39.8, 37.9], ['6 a 20 dias', 57.9, 55], ['21 a 30 dias*', 1.9, 6.8, true], ['Mais de 30 dias', .4, .4]];
-        var H = 3, ESC = 60, W = 2.7, YE = 4.55, metal = mat(COR.metal, { metalness: .3, roughness: .35 });
-        barra(raiz, 16.6, .2, 1.3, mat(COR.trilho), 0, YE - .1, -.9, .1);
-        var rolos = [-8.3, 8.3].map(function (x) {
+        var P = c.P, Y = P ? 2.3 : 0, H = P ? 4 : 3, ESC = 60, W = P ? 1.5 : 2.7, YE = P ? 7.7 : 4.55, XB = P ? 3.75 : 8.3, DC = P ? 1.4 : 2, metal = mat(COR.metal, { metalness: .3, roughness: .35 });
+        barra(raiz, XB * 2, .2, 1.3, mat(COR.trilho), 0, YE - .1, -.9, .1);
+        var rolos = [-XB, XB].map(function (x) {
             var r = new T3.Group(); r.position.set(x, YE, -.9); raiz.add(r);
             cil(r, .32, 1.4, metal, 0, 0, 0).rotation.x = Math.PI / 2;
             por(r, new T3.BoxGeometry(.5, .08, 1.44), mat(COR.tinta), 0, 0, 0);
             return r;
         });
-        var ano = c.rotulo(raiz, 8.3, 5.6, 0, [['2025', 27, 800, COR.suave]], 'd');
+        var ano = c.rotulo(raiz, P ? 3.8 : 8.3, P ? 9.3 : 5.6, 0, [['2025', P ? 24 : 27, 800, COR.suave]], 'd');
         var cs = fx.map(function (f, i) {
-            var x = -5.85 + 3.9 * i, cor = f[3] ? COR.alerta : COR.leve;
-            cuba(raiz, W, H, 2, x, 0, 0, f[3] ? COR.alerta : null);
-            tracejado(raiz, x - W / 2 - .15, x + W / 2 + .15, H * f[1] / ESC, 1.06);
-            var n = barra(raiz, W - .12, 1, 1.86, mat(cor), x, .01, 0, .05);
-            var r = c.rotulo(raiz, x, -.72, 1.3, [['', f[3] ? 38 : 22, f[3] ? 800 : 700, f[3] ? COR.alerta : COR.suave], [f[0], f[3] ? 19 : 16, f[3] ? 800 : 600, f[3] ? COR.tinta : COR.suave], ['2025: ' + dec(f[1]) + '%', 14, 500, COR.suave]]);
+            var x = P ? (i - 1.5) * 1.93 : -5.85 + 3.9 * i, cor = f[3] ? COR.alerta : COR.leve;
+            cuba(raiz, W, H, DC, x, Y, 0, f[3] ? COR.alerta : null);
+            tracejado(raiz, x - W / 2 - .15, x + W / 2 + .15, Y + H * f[1] / ESC, DC / 2 + .06);
+            var n = barra(raiz, W - .12, 1, DC - .14, mat(cor), x, Y + .01, 0, .05);
+            var r = c.rotulo(raiz, x, P ? Y - .95 : -.72, P ? .8 : 1.3, [['', P ? (f[3] ? 30 : 21) : f[3] ? 38 : 22, f[3] ? 800 : 700, f[3] ? COR.alerta : P ? COR.tinta : COR.suave]].concat(P ? [['Até|5 dias', '6 a|20 dias', '21 a|30 dias*', 'Mais de|30 dias'][i].split('|')].reduce(function (a, q) { return a.concat(q.map(function (s) { return [s, 14.5, f[3] ? 800 : 600]; })); }, []) : [[f[0], f[3] ? 19 : 16, f[3] ? 800 : 600, f[3] ? COR.tinta : COR.suave]], [['2025: ' + dec(f[1]) + '%', P ? 13 : 14, 500, COR.suave]]));
             return { f: f, x: x, n: n, r: r };
         });
-        c.rotulo(raiz, 0, -1.72, 1.3, [['* Denúncias de 21 a 30 dias estão dentro do prazo legal prorrogado. Fora do prazo: 2,2% em 2025, 7,0% em 2026.', 14, 500, COR.suave]]);
-        var chave = c.rotulo(raiz, -8.3, 5.62, 0, [['', 34, 800, COR.alerta]], 'e');
-        var N = 16, P = 3600, mN = mat(COR.medio), mA = mat(COR.alerta), gF = new T3.BoxGeometry(.42, .3, .5);
-        var fichas = faixa(N).map(function () { return por(raiz, gF, mN); });
+        if (!P) c.rotulo(raiz, 0, -1.72, 1.3, [['* Denúncias de 21 a 30 dias estão dentro do prazo legal prorrogado. Fora do prazo: 2,2% em 2025, 7,0% em 2026.', 14, 500, COR.suave]]);
+        var chave = c.rotulo(raiz, P ? -3.8 : -8.3, P ? 9.3 : 5.62, 0, [['', P ? 25 : 34, 800, COR.alerta]], 'e');
+        var N = 16, PER = 3600, mN = mat(COR.medio), mA = mat(COR.alerta), gF = new T3.BoxGeometry(.42, .3, .5);
+        var fichas = faixa(N).map(function () { var o = por(raiz, gF, mN); if (P) o.scale.setScalar(.72); return o; });
         function escolhe(r, k) {
             var s = 0, tot = 0, i;
             for (i = 0; i < 4; i++) tot += lerp(fx[i][1], fx[i][2], k);
@@ -507,12 +537,12 @@
             rolos.forEach(function (r) { r.rotation.z = -ms / 350; });
             cs.forEach(function (q) { var v = lerp(q.f[1], q.f[2], k); alto(q.n, H * v / ESC); q.r.txt(0, dec(v) + '%'); });
             fichas.forEach(function (o, j) {
-                var f = ms + j * P / N, ci = Math.floor(f / P), u = (f % P) / P, a = escolhe(sorte(j * 31 + ci * 7), k), q = cs[a];
-                var corre = (q.x + 8.3) / 16.6 * .7;
+                var f = ms + j * PER / N, ci = Math.floor(f / PER), u = (f % PER) / PER, a = escolhe(sorte(j * 31 + ci * 7), k), q = cs[a];
+                var corre = (q.x + XB) / XB / 2 * .7;
                 o.material = u >= corre && q.f[3] ? mA : mN;
-                if (u < corre) { o.position.set(lerp(-8.1, q.x, u / corre), YE + .26, -.9); o.rotation.x = 0; o.visible = true; return; }
+                if (u < corre) { o.position.set(lerp(.2 - XB, q.x, u / corre), YE + .26, -.9); o.rotation.x = 0; o.visible = true; return; }
                 var d = seg(u, corre, corre + .2);
-                o.position.set(q.x, lerp(YE + .26, H * lerp(q.f[1], q.f[2], k) / ESC + .2, d * d), lerp(-.9, 0, eO(d)));
+                o.position.set(q.x, lerp(YE + .26, Y + H * lerp(q.f[1], q.f[2], k) / ESC + .2, d * d), lerp(-.9, 0, eO(d)));
                 o.rotation.x = d * 3; o.visible = d < 1;
             });
         };
@@ -524,39 +554,40 @@
            tons. Abaixo, o detalhe por órgão repete os mesmos tons */
         var dados = [['SES', 'agendamento de consultas', 23468, 19158, '+22,5%', COR.marca], ['DF Legal', 'fiscalização de ambulantes', 11579, 6958, '+66,4%', COR.tom2],
             ['SEE', 'cartão uniforme escolar', 7302, 5861, '+24,6%', COR.tom3], ['DETRAN (autarquia)', 'fiscalização de trânsito', 6127, 4301, '+42,5%', COR.apoio2]];
-        var X0 = -3.6, L = 8.2, PASSO = .33, SOBE = .4, CINZA = COR.ano25, gS = geoBarra(.2, .4, .05);
+        var P = c.P, X0 = P ? -3.6 : -3.6, L = P ? 4.6 : 8.2, PASSO = P ? .25 : .33, SOBE = .4, CINZA = COR.ano25, gS = geoBarra(P ? .16 : .2, P ? .3 : .4, .05), LG = P ? 7.9 : 16.9;
         function deitada(cor, h, d, y, z) {
             var o = por(raiz, new T3.BoxGeometry(1, h, d), mat(cor), 0, y + h / 2, z);
             return function (x, w) { o.visible = w > .01; o.scale.x = Math.max(w, .01); o.position.x = x + w / 2; };
         }
 
         /* destaque: 47% contra 40,5% */
-        var BW = 16.4, BX = -BW / 2, YH = 4.05, ZH = -3, soma = 0;
-        barra(raiz, 16.9, YH + .5, .8, mat(COR.pedra), 0, 0, ZH - .4, .06);
-        barra(raiz, 16.9, YH, .7, mat(COR.pedra), 0, 0, ZH + .35, .06);
+        var BW = P ? 7.5 : 16.4, BX = -BW / 2, YH = P ? 8.55 : 4.05, ZH = P ? -1.6 : -3, soma = 0;
+        barra(raiz, LG, YH + .5, .8, mat(COR.pedra), 0, 0, ZH - .4, .06);
+        barra(raiz, LG, YH, .7, mat(COR.pedra), 0, 0, ZH + .35, .06);
         por(raiz, new T3.BoxGeometry(BW, .66, .56), vidro(COR.medio, .22), 0, YH + .84, ZH - .35, false);
         por(raiz, new T3.BoxGeometry(BW, .3, .4), vidro(COR.medio, .22), 0, YH + .16, ZH + .35, false);
         var fatias = dados.slice(0, 3).map(function (d) {
             var w = BW * d[2] / 90155, f = { ini: soma, w: w, b: deitada(d[5], .68, .58, YH + .5, ZH - .35) };
-            f.r = c.rotulo(raiz, BX + soma + w / 2, YH + .84, ZH - .05, [[d[0], 19, 800, COR.claro]]);
+            f.r = c.rotulo(raiz, BX + soma + w / 2, YH + .84, ZH - .05, [[P && w < 1.5 ? '' : d[0], P ? 16 : 19, 800, COR.claro]]);
             soma += w;
             return f;
         });
         var b25 = deitada(CINZA, .32, .42, YH, ZH + .35);
-        var p26 = c.rotulo(raiz, BX + soma + .2, YH + .84, ZH - .05, [['47% da demanda em 2026', 33, 800, COR.marca]], 'e');
-        var p25 = c.rotulo(raiz, BX + BW * .405 + .2, YH + .16, ZH + .56, [['40,5% em 2025', 18, 700, COR.suave]], 'e');
-        c.rotulo(raiz, BX, YH + 1.62, ZH - .35, [['SES + DF Legal + SEE juntas', 19, 700]], 'e');
+        var p26 = P ? c.rotulo(raiz, BX, YH + 1.95, ZH, [['47% da demanda', 31, 800, COR.marca], ['SES + DF Legal + SEE juntas, em 2026', 14.5, 600]], 'e') : c.rotulo(raiz, BX + soma + .2, YH + .84, ZH - .05, [['47% da demanda em 2026', 33, 800, COR.marca]], 'e');
+        var p25 = c.rotulo(raiz, BX + BW * .405 + .2, YH + .16, ZH + .56, [['40,5% em 2025', P ? 14.5 : 18, 700, COR.suave]], 'e');
+        if (!P) c.rotulo(raiz, BX, YH + 1.62, ZH - .35, [['SES + DF Legal + SEE juntas', 19, 700]], 'e');
 
         /* detalhe por órgão */
         var ls = dados.map(function (d, i) {
-            var y = 2.85 - i * .93, z = -1.45 + i * 1.2;
-            barra(raiz, 16.9, y + SOBE, .6, mat(COR.pedra), 0, 0, z - .3, .06);
-            barra(raiz, 16.9, y, .6, mat(COR.pedra), 0, 0, z + .3, .06);
-            c.rotulo(raiz, X0 - .45, y + .45, z, [[d[0], 18, 700], [d[1], 14, 500, COR.suave]], 'd');
+            var y = P ? 6.55 - i * 1.75 : 2.85 - i * .93, z = P ? -.4 + i * 1.2 : -1.45 + i * 1.2;
+            barra(raiz, LG, y + SOBE, .6, mat(COR.pedra), 0, 0, z - .3, .06);
+            barra(raiz, LG, y, .6, mat(COR.pedra), 0, 0, z + .3, .06);
+            if (P) c.rotulo(raiz, X0 - .1, y + SOBE + .95, z - .28, [[d[0], 16, 800], [d[1], 13.5, 500, COR.suave]], 'e');
+            else c.rotulo(raiz, X0 - .45, y + .45, z, [[d[0], 18, 700], [d[1], 14, 500, COR.suave]], 'd');
             var n = Math.max(1, Math.round(L * d[2] / 23468 / PASSO)), m = mat(d[5]);
             var ss = faixa(n).map(function () { return por(raiz, gS, m, 0, y + SOBE, z - .28); });
-            var r = c.rotulo(raiz, 0, y + SOBE + .27, z - .28, [[num(d[2]) + '  (' + d[4] + ')', 17, 700]], 'e');
-            var r25 = c.rotulo(raiz, 0, y + .14, z + .28, [[num(d[3]) + ' em 2025', 14.5, 600, COR.suave]], 'e');
+            var r = c.rotulo(raiz, 0, y + SOBE + .27, z - .28, [[num(d[2]) + '  (' + d[4] + ')', P ? 15.5 : 17, P ? 800 : 700]], 'e');
+            var r25 = c.rotulo(raiz, 0, y + .14, z + .28, [[num(d[3]) + ' em 2025', P ? 13 : 14.5, 600, COR.suave]], 'e');
             return { n: n, ss: ss, r: r, r25: r25, w25: L * d[3] / 23468, b25: deitada(CINZA, .24, .34, y, z + .28) };
         });
         return function (ms) {
@@ -592,26 +623,28 @@
         var dados = [['Plano Piloto', 'Saúde', 8934], ['Ceilândia', 'Saúde', 4523], ['Taguatinga', 'Infraestrutura', 3901], ['Samambaia', 'Saúde', 2405],
             ['Gama', 'Saúde', 2215], ['Santa Maria', 'Saúde', 1774], ['Guará', 'Segurança e cidadania', 1657], ['Planaltina', 'Saúde', 1536],
             ['Paranoá', 'Saúde', 1303], ['Sobradinho', 'Saúde', 1072]];
-        var HM = 5.1, W = 1.14, AND = .235, apagada = new T3.Color(COR.apagada), M4 = new T3.Matrix4();
-        barra(raiz, 17.4, .12, 3, mat(COR.pedra), 0, 0, 0, .3);
+        var P = c.P, HM = P ? 4.3 : 5.1, W = P ? .98 : 1.14, JAN = P ? .28 : .33, AND = .235, apagada = new T3.Color(COR.apagada), M4 = new T3.Matrix4();
+        function piso(i) { return P ? (i < 5 ? 4.75 : 1.75) : 0; }
+        (P ? [0, 5] : [0]).forEach(function (i) { barra(raiz, P ? 7.9 : 17.4, .12, P ? 1.8 : 3, mat(COR.pedra), 0, piso(i), 0, .3); });
         Object.keys(CORES).forEach(function (k, i) {
-            c.legenda.push(esf(raiz, .14, mat(CORES[k]), 3.7, 5.6 - i * .48, 0));
-            c.rotulo(raiz, 4, 5.6 - i * .48, 0, [[k, i ? 16 : 20, i ? 500 : 800, i ? COR.suave : COR.marca]], 'e');
+            var lx = [-3.8, -2.15, .4][i];
+            esf(raiz, P ? .12 : .14, mat(CORES[k]), P ? lx : 3.7, P ? .3 : 5.6 - i * .48, 0);
+            c.rotulo(raiz, P ? lx + .22 : 4, P ? .3 : 5.6 - i * .48, 0, [[k, P ? 14 : i ? 16 : 20, i ? 500 : 800, i ? COR.suave : COR.marca]], 'e');
         });
-        var chave = c.rotulo(raiz, -1, 4.75, 0, [['', 46, 800, COR.marca], ['regiões têm Saúde como assunto principal', 17, 600, COR.suave]]);
+        var chave = P ? c.rotulo(raiz, 1.1, 8.75, 0, [['', 42, 800, COR.marca], ['regiões têm Saúde', 15, 600], ['como assunto principal', 15, 600]]) : c.rotulo(raiz, -1, 4.75, 0, [['', 46, 800, COR.marca], ['regiões têm Saúde como assunto principal', 17, 600, COR.suave]]);
         var ps = dados.map(function (d, i) {
-            var x = -7.74 + 1.72 * i, h = HM * d[2] / 8934, and = Math.max(1, Math.floor((h - .1) / AND));
-            barra(raiz, W, h, W, mat(COR.predio), x, .12, 0, .05);
-            var im = new T3.InstancedMesh(new T3.BoxGeometry(.2, .13, .04), mat(COR.claro, { roughness: .35 }), and * 12), n = 0;
+            var yi = piso(i), x = P ? (i % 5 - 2) * 1.6 : -7.74 + 1.72 * i, h = HM * d[2] / 8934, and = Math.max(1, Math.floor((h - .1) / AND));
+            barra(raiz, W, h, W, mat(COR.predio), x, yi + .12, 0, .05);
+            var im = new T3.InstancedMesh(new T3.BoxGeometry(P ? .17 : .2, .13, .04), mat(COR.claro, { roughness: .35 }), and * 12), n = 0;
             for (var r = 0; r < and; r++) for (var f = 0; f < 4; f++) for (var k = -1; k <= 1; k++) {
                 M4.makeRotationY(f * Math.PI / 2);
-                var p = new T3.Vector3(k * .33, 0, W / 2 + .005).applyMatrix4(M4);
-                M4.setPosition(x + p.x, .12 + .16 + r * AND, p.z);
+                var p = new T3.Vector3(k * JAN, 0, W / 2 + .005).applyMatrix4(M4);
+                M4.setPosition(x + p.x, yi + .12 + .16 + r * AND, p.z);
                 im.setMatrixAt(n, M4); im.setColorAt(n++, apagada);
             }
             raiz.add(im);
-            var v = c.rotulo(raiz, x, h + .42, 0, [[num(d[2]), i ? 18 : 24, d[1] === 'Saúde' ? 800 : 600, d[1] === 'Saúde' ? COR.tinta : COR.suave]]);
-            c.rotulo(raiz, x, d[0].indexOf(' ') > 0 ? -.52 : -.4, 1.5, d[0].split(' ').map(function (s) { return [s, 15, 600]; }));
+            var v = c.rotulo(raiz, x, yi + h + .42, 0, [[num(d[2]), P ? (i ? 16 : 21) : i ? 18 : 24, d[1] === 'Saúde' ? 800 : 600, d[1] === 'Saúde' ? COR.tinta : COR.suave]]);
+            c.rotulo(raiz, x, P ? yi - (d[0].indexOf(' ') > 0 ? .42 : .25) : d[0].indexOf(' ') > 0 ? -.52 : -.4, P ? .9 : 1.5, d[0].split(' ').map(function (s) { return [s, P ? 13 : 15, 600]; }));
             return { im: im, cor: new T3.Color(CORES[d[1]]), and: and, acesos: 0, v: v, i: i, saude: d[1] === 'Saúde' };
         });
         return function (ms) {
@@ -633,34 +666,38 @@
     /* ============ 8 · Balões que perdem altitude ============ */
     function baloes(raiz, c) {
         var dados = [['Serviço de Ouvidoria', 73, 69], ['Recomendação', 72, 68], ['Atendimento', 67, 61], ['Sistema', 78, 73], ['Resposta', 74, 72], ['Resolutividade', 36, 30]];
-        var H = 5.1, MAX = 90;
+        var P = c.P, H = P ? 3.4 : 5.1, MAX = 90;
+        function piso(i) { return P ? (i < 3 ? 7 : 1) : 0; }
         function yP(p) { return H * p / MAX; }
-        [30, 60, 90].forEach(function (p) {
-            por(raiz, new T3.BoxGeometry(16.6, .02, .02), mat(COR.cinza), 0, yP(p), -1.4, false);
-            c.rotulo(raiz, -8.4, yP(p), -1.4, [[p + '%', 14, 500, COR.suave]], 'd');
+        (P ? [0, 3] : [0]).forEach(function (i) {
+            if (P) barra(raiz, 7.8, .08, 1.5, mat(COR.pedra), 0, piso(i) - .08, 0, .2);
+            (P ? [30, 60] : [30, 60, 90]).forEach(function (p) {
+                por(raiz, new T3.BoxGeometry(P ? 7.6 : 16.6, .02, .02), mat(COR.cinza), 0, piso(i) + yP(p), P ? -.8 : -1.4, false);
+                c.rotulo(raiz, P ? -3.95 : -8.4, piso(i) + yP(p) + (P ? .2 : 0), P ? -.8 : -1.4, [[p + '%', P ? 13 : 14, 500, COR.suave]], P ? 'e' : 'd');
+            });
         });
         var bs = dados.map(function (d, i) {
-            var x = -6.9 + 2.76 * i, y25 = yP(d[1]);
-            var anel = por(raiz, new T3.TorusGeometry(.8, .035, 8, 48), mat(COR.alerta), x, y25, 0); anel.rotation.x = Math.PI / 2;
-            cil(raiz, .3, .18, mat(COR.metal), x, .09, 0);
+            var x = P ? (i % 3 - 1) * 2.5 : -6.9 + 2.76 * i, yi = piso(i), y25 = yi + yP(d[1]), RB = P ? .5 : .55;
+            var anel = por(raiz, new T3.TorusGeometry(P ? .72 : .8, .035, 8, 48), mat(COR.alerta), x, y25, 0); anel.rotation.x = Math.PI / 2;
+            cil(raiz, .3, .18, mat(COR.metal), x, yi + .09, 0);
             var b = new T3.Group(); raiz.add(b);
-            esf(b, .55, mat(COR.tom3, { roughness: .35 }), 0, 0, 0).scale.y = 1.16;
+            esf(b, RB, mat(COR.tom3, { roughness: .35 }), 0, 0, 0).scale.y = 1.16;
             por(b, new T3.ConeGeometry(.11, .16, 14), mat(COR.tom3), 0, -.69, 0);
             var fio = cil(raiz, .014, 1, mat(COR.fio), x, 0, 0);
-            var val = c.rotulo(b, 0, 0, 0, [['', 20, 800, COR.claro]]);
-            var q = c.rotulo(raiz, x, y25 + 1.2, 0, [['−' + (d[1] - d[2]) + ' p.p.', 29, 800, COR.alerta], ['2025: ' + d[1] + '%', 14, 600, COR.suave]]);
-            c.rotulo(raiz, x, -.42, 1, [[d[0], 16, 700]]);
-            return { d: d, x: x, b: b, fio: fio, val: val, q: q, i: i };
+            var val = c.rotulo(b, 0, 0, 0, [['', P ? 18 : 20, 800, COR.claro]]);
+            var q = c.rotulo(raiz, x, y25 + (P ? 1.08 : 1.2), 0, [['−' + (d[1] - d[2]) + ' p.p.', P ? 22 : 29, 800, COR.alerta], ['2025: ' + d[1] + '%', 14, 600, COR.suave]]);
+            c.rotulo(raiz, x, P ? yi - (i ? .38 : .55) : -.42, P ? .75 : 1, (P && !i ? ['Serviço de', 'Ouvidoria'] : [d[0]]).map(function (s) { return [s, P ? 15.5 : 16, 700]; }));
+            return { d: d, x: x, b: b, fio: fio, val: val, q: q, i: i, yi: yi };
         });
-        c.rotulo(raiz, 0, -1.25, 1, [['Anel: 2025. Balão: 2026. Em 2026 responderam 17,4% menos cidadãos (−682 por indicador), o que também pesa na queda.', 14, 500, COR.suave]]);
+        if (!P) c.rotulo(raiz, 0, -1.25, 1, [['Anel: 2025. Balão: 2026. Em 2026 responderam 17,4% menos cidadãos (−682 por indicador), o que também pesa na queda.', 14, 500, COR.suave]]);
         return function (ms) {
             var t = ritmo(ms, 13400, 10900), enche = eS(seg(t, 11200, 12700));
             bs.forEach(function (o) {
                 var t0 = 1400 + o.i * 1150, k = eS(seg(t, t0 + 140, t0 + 1240)) * (1 - enche), v = lerp(o.d[1], o.d[2], k);
                 var y = yP(v) + Math.sin(ms / 1400 + o.i * 1.3) * .04 + Math.sin(seg(t, t0, t0 + 140) * 3.14) * .06;
-                o.b.position.set(o.x, y, 0);
+                o.b.position.set(o.x, o.yi + y, 0);
                 o.b.rotation.z = Math.sin(ms / 1700 + o.i) * .05;
-                o.fio.scale.y = y - .85; o.fio.position.y = (y - .67 + .18) / 2;
+                o.fio.scale.y = y - .85; o.fio.position.y = o.yi + (y - .67 + .18) / 2;
                 o.val.txt(0, Math.round(v) + '%');
                 o.q.op = seg(t, t0 + 1200, t0 + 1700) * (1 - seg(t, 11000, 11400));
             });
@@ -670,21 +707,22 @@
     /* ============ 9 · Três portas: largura = participação do canal ============ */
     function portas(raiz, c) {
         var ps = [['Internet', 63.1, 65.6, '49.838', '59.178'], ['Telefone 162', 29, 27.2, '22.877', '24.481'], ['Presencial', 7.6, 6.7, '6.023', '6.067']];
-        var X0 = -3.6, UTIL = 10.4, GAP = .7, HP = 2.9, ES = .16;
+        var P = c.P, X0 = P ? -3.7 : -3.6, UTIL = P ? 7 : 10.4, GAP = .7, HP = P ? 1.75 : 2.9, ES = .16;
         var forte = mat(COR.marca), leve = mat(COR.medio), fundoF = mat(COR.medio, { roughness: .8 }), fundoL = mat(COR.vao, { roughness: .8 });
         var os = ps.map(function (p, i) {
-            var mm = i ? leve : forte, mf = i ? fundoL : fundoF;
+            var mm = i ? leve : forte, mf = i ? fundoL : fundoF, yi = P ? [6.05, 3.2, .35][i] : 0;
+            if (P) barra(raiz, 7.8, .08, 2, mat(COR.pedra), 0, yi - .08, 0, .2);
             return {
-                p: p, i: i,
-                e: por(raiz, new T3.BoxGeometry(ES, HP, .7), mm, 0, HP / 2, 0), d: por(raiz, new T3.BoxGeometry(ES, HP, .7), mm, 0, HP / 2, 0),
-                t: por(raiz, new T3.BoxGeometry(1, ES, .7), mm, 0, HP + ES / 2, 0), f: por(raiz, new T3.BoxGeometry(1, HP, .04), mf, 0, HP / 2, -.9),
-                r: c.rotulo(raiz, 0, HP + (i ? 1.05 : 1.35), 0, [['', i ? 22 : 56, i ? 700 : 800, i ? COR.suave : COR.marca], [p[0], i ? 16 : 21, i ? 600 : 800, i ? COR.suave : COR.tinta], ['', 14, 500, COR.suave], ['2025: ' + dec(p[1]) + '%', 14, 500, COR.suave]])
+                p: p, i: i, yi: yi,
+                e: por(raiz, new T3.BoxGeometry(ES, HP, .7), mm, 0, yi + HP / 2, 0), d: por(raiz, new T3.BoxGeometry(ES, HP, .7), mm, 0, yi + HP / 2, 0),
+                t: por(raiz, new T3.BoxGeometry(1, ES, .7), mm, 0, yi + HP + ES / 2, 0), f: por(raiz, new T3.BoxGeometry(1, HP, .04), mf, 0, yi + HP / 2, -.9),
+                r: P ? c.rotulo(raiz, 0, yi + HP / 2 + .1, 0, [['', i ? 28 : 38, 800, i ? COR.tinta : COR.marca], [p[0], 16.5, 700], ['', 14, 500, COR.suave], ['2025: ' + dec(p[1]) + '%', 14, 500, COR.suave]], 'e') : c.rotulo(raiz, 0, HP + (i ? 1.05 : 1.35), 0, [['', i ? 22 : 56, i ? 700 : 800, i ? COR.suave : COR.marca], [p[0], i ? 16 : 21, i ? 600 : 800, i ? COR.suave : COR.tinta], ['', 14, 500, COR.suave], ['2025: ' + dec(p[1]) + '%', 14, 500, COR.suave]])
             };
         });
-        var ano = c.rotulo(raiz, -8.3, 4.5, 0, [['2025', 29, 800, COR.suave]], 'e');
-        c.rotulo(raiz, -7, 3.6, 0, [['cidadãos', 17, 600, COR.suave]]);
-        var nota = c.rotulo(raiz, 0, -.75, 1.6, [['Em 2026, 86,8% das denúncias chegaram pela internet (em 2025, cerca de 85%)', 17, 600, COR.suave]]);
-        var N = 20, P = 2600, envs = faixa(N).map(function () { return envelope(raiz, .85); });
+        var ano = c.rotulo(raiz, P ? -3.8 : -8.3, P ? 8.75 : 4.5, 0, [['2025', P ? 25 : 29, 800, COR.suave]], 'e');
+        if (!P) c.rotulo(raiz, -7, 3.6, 0, [['cidadãos', 17, 600, COR.suave]]);
+        var nota = P ? {} : c.rotulo(raiz, 0, -.75, 1.6, [['Em 2026, 86,8% das denúncias chegaram pela internet (em 2025, cerca de 85%)', 17, 600, COR.suave]]);
+        var N = 20, PER = 2600, envs = faixa(N).map(function () { return envelope(raiz, P ? .6 : .85); });
         return function (ms) {
             var t = ritmo(ms, 12400, 10700), k = eS(seg(t, 5000, 6600)) * (1 - eS(seg(t, 11000, 12200))), x = X0;
             var tot = os.reduce(function (s, o) { return s + (o.s = lerp(o.p[1], o.p[2], k)); }, 0);
@@ -693,18 +731,19 @@
                 var w = UTIL * o.s / tot; o.w = w; o.cx = x + w / 2;
                 o.e.position.x = x; o.d.position.x = x + w;
                 o.t.scale.x = w + ES; o.f.scale.x = w; o.t.position.x = o.f.position.x = o.cx;
-                o.r.p.x = o.cx + (o.i === 2 ? .15 : 0);
+                o.r.p.x = P ? x + w + .4 : o.cx + (o.i === 2 ? .15 : 0);
                 o.r.txt(0, dec(o.s) + '%'); o.r.txt(2, (k > .5 ? o.p[4] : o.p[3]) + ' registros');
-                x += w + GAP;
+                if (!P) x += w + GAP;
             });
             nota.op = seg(t, 7200, 8000) * (1 - seg(t, 10800, 11200));
             envs.forEach(function (e, j) {
-                var f = ms + j * P / N, ci = Math.floor(f / P), u = (f % P) / P, r = sorte(j * 13 + ci * 3) * tot, i = 0;
+                var f = ms + j * PER / N, ci = Math.floor(f / PER), u = (f % PER) / PER, r = sorte(j * 13 + ci * 3) * tot, i = 0;
                 while (i < 2 && r > os[i].s) { r -= os[i].s; i++; }
                 e.children[0].material.color.set(i ? COR.medio : COR.marca);
-                var o = os[i], nasce = t - u * P, q = eS(cl(u / .9));
+                var o = os[i], nasce = t - u * PER, q = eS(cl(u / .9));
                 e.visible = nasce > 500 && nasce < 11000 && u < .9;
-                e.position.set(lerp(-7.6, o.cx + (sorte(j * 5) - .5) * o.w * .5, q), lerp(.6 + 2 * sorte(j + ci), 1.3, q) + Math.sin(q * 3.14) * .7,
+                if (P) e.position.set(o.cx + (sorte(j * 5) - .5) * o.w * lerp(1, .5, q), o.yi + lerp(.5, .85, q) + Math.sin(q * 3.14) * .3, lerp(2.4, -.6, q));
+                else e.position.set(lerp(-7.6, o.cx + (sorte(j * 5) - .5) * o.w * .5, q), lerp(.6 + 2 * sorte(j + ci), 1.3, q) + Math.sin(q * 3.14) * .7,
                     lerp(2.2 * sorte(j + 4), -.6, q) + Math.sin(q * 3.14) * 1.7);
                 e.rotation.set(0, Math.sin(q * 3.14) * .7, Math.sin(u * 9 + j) * .15);
             });
@@ -714,23 +753,28 @@
     /* ============ 10 · Cestas: erro = manifestação não resolvida ============ */
     function cestas(raiz, c) {
         var dados = [['DF Legal', '+66,4%', .664, 17.2, 11.7], ['DETRAN', '+42,5%', .425, 19.2, 14.5], ['PMDF', '+13,6%', .136, 9.4, 6.2], ['NOVACAP', '+2,0%', .02, 27.5, 19.2]];
-        var YA = 3.7, ano = c.rotulo(raiz, 0, 5.75, 0, [['2025', 26, 800, COR.suave]]);
+        var P = c.P, YA = P ? 3.35 : 3.7, ano = c.rotulo(raiz, P ? 3.8 : 0, P ? 11.85 : 5.75, 0, [['2025', P ? 24 : 26, 800, COR.suave]], P ? 'd' : 'c');
         var metal = mat(COR.metal, { metalness: .3 }), LB = 3;
         var cs = dados.map(function (d, i) {
-            var x = -6.3 + 4.2 * i;
-            cil(raiz, .07, YA + .5, mat(COR.haste), x, (YA + .5) / 2, -1.15);
-            por(raiz, new T3.BoxGeometry(2, 1.35, .1), mat(COR.leve), x, YA + .62, -.95);
-            por(raiz, new T3.BoxGeometry(.72, .5, .03), mat(COR.claro), x, YA + .45, -.88, false);
-            var aro = por(raiz, new T3.TorusGeometry(.52, .055, 12, 40), mat(COR.tom3), x, YA, -.3); aro.rotation.x = Math.PI / 2;
+            /* em pé, cada cesta mora num grupo menor: duas fileiras de duas */
+            var x = P ? 0 : -6.3 + 4.2 * i, g = raiz;
+            if (P) {
+                g = new T3.Group(); g.scale.setScalar(.82); g.position.set(i % 2 ? 1.98 : -1.98, i < 2 ? 7.4 : 1.55, 0); raiz.add(g);
+                barra(g, 4.4, .08, 3.9, mat(COR.pedra), 0, -.08, .3, .3);
+            }
+            cil(g, .07, YA + .5, mat(COR.haste), x, (YA + .5) / 2, -1.15);
+            por(g, new T3.BoxGeometry(2, 1.35, .1), mat(COR.leve), x, YA + .62, -.95);
+            por(g, new T3.BoxGeometry(.72, .5, .03), mat(COR.claro), x, YA + .45, -.88, false);
+            var aro = por(g, new T3.TorusGeometry(.52, .055, 12, 40), mat(COR.tom3), x, YA, -.3); aro.rotation.x = Math.PI / 2;
             var rede = new T3.LineSegments(new T3.EdgesGeometry(new T3.CylinderGeometry(.5, .32, .75, 12, 3, true), 1),
                 new T3.LineBasicMaterial({ color: COR.metal }));
-            rede.position.set(x, YA - .4, -.3); raiz.add(rede);
-            por(raiz, new T3.BoxGeometry(LB, .2, .3), mat(COR.pedra), x, .1, 1.5);
-            var b = por(raiz, new T3.BoxGeometry(1, .24, .34), mat(COR.marca), x, .12, 1.5);
-            por(raiz, new T3.BoxGeometry(.05, .5, .42), mat(COR.tinta), x - LB / 2 + LB * d[3] / 30, .25, 1.5);
-            var taxa = c.rotulo(raiz, x, 1.35, 1.5, [['', 44, 800, COR.marca], ['não resolvidas', 16, 600, COR.suave]]);
-            c.rotulo(raiz, x, -.95, 1.5, [['2025: ' + dec(d[3]) + '% · 2026: ' + dec(d[4]) + '%', 14, 500, COR.suave], [d[0], 22, 800], ['demanda ' + d[1], 18, 700, COR.tom2]]);
-            var bolas = faixa(6).map(function () { return esf(raiz, .24, mat(COR.bola, { roughness: .7 }), x, 0, 0); });
+            rede.position.set(x, YA - .4, -.3); g.add(rede);
+            por(g, new T3.BoxGeometry(LB, .2, .3), mat(COR.pedra), x, .1, 1.5);
+            var b = por(g, new T3.BoxGeometry(1, .24, .34), mat(COR.marca), x, .12, 1.5);
+            por(g, new T3.BoxGeometry(.05, .5, .42), mat(COR.tinta), x - LB / 2 + LB * d[3] / 30, .25, 1.5);
+            var taxa = c.rotulo(g, x, P ? 1.3 : 1.35, 1.5, [['', P ? 31 : 44, 800, COR.marca], ['não resolvidas', P ? 14 : 16, 600, COR.suave]]);
+            c.rotulo(g, x, P ? -1.02 : -.95, 1.5, P ? [[d[0], 19, 800], ['2025: ' + dec(d[3]) + '%', 14, 500, COR.suave], ['demanda ' + d[1], 15.5, 700, COR.tom2]] : [['2025: ' + dec(d[3]) + '% · 2026: ' + dec(d[4]) + '%', 14, 500, COR.suave], [d[0], 22, 800], ['demanda ' + d[1], 18, 700, COR.tom2]]);
+            var bolas = faixa(6).map(function () { return esf(g, .24, mat(COR.bola, { roughness: .7 }), x, 0, 0); });
             return { d: d, x: x, aro: aro, b: b, taxa: taxa, bolas: bolas, i: i };
         });
         return function (ms) {
@@ -764,26 +808,33 @@
     function termos(raiz, c) {
         var dados = [['CAESB', 8.4, 13.6, '+7,0 p.p. não resolvidas'], ['FEPECS', 9, 17.8, 'prazo quase dobrou'], ['Riacho Fundo II', 9, 15.4, 'Administração Regional'],
             ['ADASA', 10, 13.8, '+3,8 dias'], ['DER', 8.6, 11.8, '+3,2 dias']];
-        var YB = 1.05, H = 4.6;
+        var P = c.P, YB = 1.05, H = P ? 5.7 : 4.6, XG = -3.9;      /* em pé, os termômetros deitam: um por linha */
         function yD(v) { return YB + H * v / 20; }
-        por(raiz, new T3.BoxGeometry(16.6, .03, 2.6), vidro(COR.medio, .25), 0, yD(9.7), 0, false);
-        c.rotulo(raiz, -8.3, yD(9.7) + .45, 0, [['média da rede', 14, 500, COR.suave], ['9,7 dias', 15, 700]], 'e');
+        if (P) {
+            por(raiz, new T3.BoxGeometry(.03, 9.7, 1.5), vidro(COR.medio, .35), XG + yD(9.7), 5.25, 0, false);
+            c.rotulo(raiz, XG + yD(9.7), 10.4, 0, [['média da rede: 9,7 dias', 14.5, 700]]);
+            [0, 5, 10, 15, 20].forEach(function (v) { c.rotulo(raiz, XG + yD(v), .22, 0, [[v + (v ? '' : ' dias'), 13, 500, COR.suave]]); });
+        } else por(raiz, new T3.BoxGeometry(16.6, .03, 2.6), vidro(COR.medio, .25), 0, yD(9.7), 0, false);
+        if (!P) c.rotulo(raiz, -8.3, yD(9.7) + .45, 0, [['média da rede', 14, 500, COR.suave], ['9,7 dias', 15, 700]], 'e');
         var ts = dados.map(function (d, i) {
-            var x = -5.6 + 3.1 * i, m = mat(COR.medio, { roughness: .35 });
-            por(raiz, new T3.CapsuleGeometry(.34, H, 8, 24), vidro(null, .24), x, YB + H / 2, 0);
-            esf(raiz, .56, m, x, .62, 0);
-            var merc = por(raiz, new T3.CylinderGeometry(.19, .19, 1, 22), m, x, 0, 0);
+            var x = P ? 0 : -5.6 + 3.1 * i, yl = 8.35 - i * 1.88, g = raiz;
+            if (P) { g = new T3.Group(); g.rotation.z = -Math.PI / 2; g.position.set(XG, yl, 0); g.scale.set(.85, 1, .85); raiz.add(g); }
+            var m = mat(COR.medio, { roughness: .35 });
+            por(g, new T3.CapsuleGeometry(.34, H, 8, 24), vidro(null, .24), x, YB + H / 2, 0);
+            esf(g, .56, m, x, .62, 0);
+            var merc = por(g, new T3.CylinderGeometry(.19, .19, 1, 22), m, x, 0, 0);
             /* o que passou de 2025 fica no tom forte: é o que esquentou */
-            var alem = por(raiz, new T3.CylinderGeometry(.2, .2, 1, 22), mat(COR.alerta, { roughness: .35 }), x, 0, 0);
-            var anel = por(raiz, new T3.TorusGeometry(.4, .035, 8, 36), mat(COR.tinta), x, yD(d[1]), 0); anel.rotation.x = Math.PI / 2;
+            var alem = por(g, new T3.CylinderGeometry(.2, .2, 1, 22), mat(COR.alerta, { roughness: .35 }), x, 0, 0);
+            var anel = por(g, new T3.TorusGeometry(.4, .035, 8, 36), mat(COR.tinta), x, yD(d[1]), 0); anel.rotation.x = Math.PI / 2;
             [0, 5, 10, 15, 20].forEach(function (v) {
-                por(raiz, new T3.BoxGeometry(.18, .025, .03), mat(COR.metal), x + .5, yD(v), 0, false);
-                if (!i) c.rotulo(raiz, x + .68, yD(v), 0, [[v + ' d', 13, 500, COR.suave]], 'e');
+                por(g, new T3.BoxGeometry(.18, .025, .03), mat(COR.metal), x + .5, yD(v), 0, false);
+                if (!i && !P) c.rotulo(raiz, x + .68, yD(v), 0, [[v + ' d', 13, 500, COR.suave]], 'e');
             });
-            var r = c.rotulo(raiz, x, -.85, 1, [['', 32, 800], [d[0], 18, 700], ['2025: ' + dec(d[1]) + ' dias', 14, 500, COR.suave], [d[3], 14, 500, COR.suave]]);
+            if (P) c.rotulo(raiz, -3.85, yl + .88, 0, [[d[0], 16.5, 800], [d[3], 13.5, 500, COR.suave]], 'e');
+            var r = P ? c.rotulo(raiz, 3.85, yl + .88, 0, [['', 21, 800], ['2025: ' + dec(d[1]) + ' dias', 13.5, 500, COR.suave]], 'd') : c.rotulo(raiz, x, -.85, 1, [['', 32, 800], [d[0], 18, 700], ['2025: ' + dec(d[1]) + ' dias', 14, 500, COR.suave], [d[3], 14, 500, COR.suave]]);
             return { d: d, x: x, alem: alem, merc: merc, r: r, i: i };
         });
-        c.rotulo(raiz, 0, -1.98, 1, [['Anel: 2025. E 6 das 10 Administrações Regionais mais demandadas responderam acima de 10 dias.', 15, 500, COR.suave]]);
+        if (!P) c.rotulo(raiz, 0, -1.98, 1, [['Anel: 2025. E 6 das 10 Administrações Regionais mais demandadas responderam acima de 10 dias.', 15, 500, COR.suave]]);
         return function (ms) {
             var t = ritmo(ms, 12600, 10500), esfria = eS(seg(t, 10600, 12000));
             ts.forEach(function (o) {
@@ -798,11 +849,14 @@
     }
 
     /* ============ 12 · Sete picos: linha 3D com projeções animadas ============ */
-    function sismo(raiz, c) {
+    function sismo(base, c) {
+        /* em pé, o tempo desce e os picos apontam para a direita, com o texto na ponta */
+        var P = c.P, raiz = base;
+        if (P) { raiz = new T3.Group(); raiz.rotation.z = -Math.PI / 2; raiz.position.set(-3.75, 5.15, 0); base.add(raiz); }
         /* linha 3D com projeções: cada pico projeta tracejados para o piso
            (a semana) e para a parede do fundo (a altura) */
-        var X0 = -7.6, X1 = 7.6, PISO = .1, AMP = 4.95, ZL = 1.1, ZP = -2.1;
-        function xS(s) { return X0 + (X1 - X0) * (s - .5) / 14; }
+        var X0 = P ? -4.75 : -7.6, X1 = -X0, PISO = .1, AMP = P ? 3 : 4.95, ZL = P ? .6 : 1.1, ZP = P ? -1.2 : -2.1, LG = P ? 9.9 : 16.4, ORD = [3, 5, 7, 8, 11, 12, 14];
+        function xS(s) { if (P) return X0 + (X1 - X0) * [.4, 1.5, 2.68, 3.62, 4.56, 5.5, 6.44][ORD.indexOf(s)] / 7; return X0 + (X1 - X0) * (s - .5) / 14; }
         function alt(v) { return PISO + AMP * Math.sqrt(v / 268); }
         var picos = [[3, 35, 'Obra em área pública comercial', '13 a 19 jul', 4.1], [5, 268, 'Fiscalização em estabelecimento comercial', '27 jul a 2 ago', 0],
             [7, 23, 'Coagulopatias hereditárias', '10 a 16 ago', 4], [8, 19, 'Faixas de publicidade|irregular', '17 a 23 ago', 2.97, .3],
@@ -814,12 +868,12 @@
         }
 
         /* piso, parede e grade */
-        barra(raiz, 16.4, .1, 4.4, mat(COR.piso), 0, 0, -.05, .12);
-        por(raiz, new T3.PlaneGeometry(16.4, 5.4), vidro(COR.marca, .07), 0, PISO + 2.7, ZP, false);
-        faixa(13).forEach(function (i) { por(raiz, new T3.BoxGeometry(.02, .01, 4.1), mat(COR.cinza), X0 + (i + 1) * (X1 - X0) / 14, PISO + .008, -.05, false); });
+        barra(raiz, LG, .1, P ? 2.6 : 4.4, mat(COR.piso), 0, 0, -.05, .12);
+        por(raiz, new T3.PlaneGeometry(LG, P ? 3.4 : 5.4), vidro(COR.marca, .07), 0, PISO + (P ? 1.7 : 2.7), ZP, false);
+        if (!P) faixa(13).forEach(function (i) { por(raiz, new T3.BoxGeometry(.02, .01, 4.1), mat(COR.cinza), X0 + (i + 1) * (X1 - X0) / 14, PISO + .008, -.05, false); });
         [25, 100, 250].forEach(function (v) {
-            por(raiz, new T3.BoxGeometry(16.4, .014, .014), mat(COR.cinza), 0, alt(v), ZP, false);
-            c.rotulo(raiz, -8.35, alt(v), ZP, [[String(v), 14, 600, COR.suave]], 'd');
+            por(raiz, new T3.BoxGeometry(LG, .014, .014), mat(COR.cinza), 0, alt(v), ZP, false);
+            if (!P) c.rotulo(raiz, P ? X1 + .4 : -8.35, alt(v), ZP, [[String(v), 14, 600, COR.suave]], P ? 'c' : 'd');
         });
 
         /* a linha, a cortina sob ela e a sombra projetada na parede */
@@ -871,21 +925,22 @@
             var onda = por(raiz, new T3.RingGeometry(.17, .2, 32), new T3.MeshBasicMaterial({ color: cor, transparent: true, side: T3.DoubleSide, depthWrite: false }), px, PISO + .02, ZL, false);
             onda.rotation.x = -Math.PI / 2;
             var alvoF = esf(raiz, .08, m, px, y, ZP + .04);
-            var r = c.rotulo(raiz, forte ? px + .45 : fim ? px + .5 : px + (p[5] || 0), forte ? y + .14 : p[4], ZL,
+            var r = P ? c.rotulo(raiz, px, y + .4, ZL, forte ? [['268 registros', 25, 800, COR.marca], ['Fiscalização em', 14.5, 700], ['estabelecimento comercial', 14.5, 700], [p[3], 13.5, 500, COR.suave]]
+                : [[p[1] + ' registros', 16.5, 800], [p[2].replace('|', ' '), 14, 600], [p[3], 13, 500, COR.suave]], 'e') : c.rotulo(raiz, forte ? px + .45 : fim ? px + .5 : px + (p[5] || 0), forte ? y + .14 : p[4], ZL,
                 [[p[1] + ' registros', forte ? 38 : 19, 800, forte ? COR.marca : COR.tinta]].concat(p[2].split('|').map(function (s) { return [s, 14, 600]; }), [[p[3], 14, 500, COR.suave]]), forte ? 'e' : fim ? 'd' : 'c');
-            var h = p[4] - .5 - y - .2, haste = forte || h < .1 ? null : cil(raiz, .012, h, mat(COR.metal), px, y + .2 + h / 2, ZL);
+            var h = p[4] - .5 - y - .2, haste = P || forte || h < .1 ? null : cil(raiz, .012, h, mat(COR.metal), px, y + .2 + h / 2, ZL);
             var A = new T3.Vector3(px, y, ZL);
             return {
                 x: px, r: r, no: no, haste: haste, alvoP: alvoP, alvoF: alvoF, onda: onda,
                 piso: projecao(A, new T3.Vector3(px, PISO, ZL), m), fundo: projecao(A, new T3.Vector3(px, y, ZP), m),
-                eixo: forte ? projecao(new T3.Vector3(px, y, ZP + .03), new T3.Vector3(-8.2, y, ZP + .03), m) : null
+                eixo: forte && !P ? projecao(new T3.Vector3(px, y, ZP + .03), new T3.Vector3(P ? X0 - .15 : -8.2, y, ZP + .03), m) : null
             };
         });
         var ponta = esf(raiz, .15, mat(COR.marca, { roughness: .25 }), 0, 0, 0);
-        [['julho', 1, 5], ['agosto', 6, 9], ['setembro', 10, 14]].forEach(function (m) {
+        if (!P) [['julho', 1, 5], ['agosto', 6, 9], ['setembro', 10, 14]].forEach(function (m) {
             c.rotulo(raiz, (xS(m[1]) + xS(m[2])) / 2, -.35, 2.3, [[m[0], 18, 700, COR.suave]]);
         });
-        c.rotulo(raiz, 0, -1.1, 2.3, [['Registros na semana do pico. Escala comprimida para os picos menores aparecerem.', 14, 500, COR.suave]]);
+        if (!P) c.rotulo(raiz, 0, -1.1, 2.3, [['Registros na semana do pico. Escala comprimida para os picos menores aparecerem.', 14, 500, COR.suave]]);
 
         return function (ms) {
             var t = ritmo(ms, 13000, 11900), k = seg(t, 800, 9800), sai = eS(seg(t, 12000, 12800)), xa = lerp(X0, X1, k);
@@ -964,7 +1019,10 @@
             return function (ms) { p.rotation.y = ms / 2300; };
         }
 
-        var ALT = 1.15, ESC = 1.55, itens = [
+        var P = c.P, ALT = P ? .4 : 1.15, ESC = P ? 1.12 : 1.55, RP = P ? .78 : 1;
+        /* em pé: um tema por fileira */
+        var LUG = [[-1.95, 9.95], [1.95, 9.95], [-1.95, 5.6], [-1.95, 2.15], [1.95, 2.15]];
+        var itens = [
             [-6.7, mesa, '1ª Reunião-Geral', 'da Rede SIGO', 'diretrizes e|resultados alinhados'],
             [-3.5, jornal, 'A Voz da Rede', 'informativo da Rede SIGO', 'notícias e|boas práticas'],
             [0, notebook, 'Hackathon', 'Desafio Participa DF', 'soluções para a|participação social'],
@@ -972,20 +1030,22 @@
             [6.7, taca, 'Prêmio RENOUV', 'Projeto Decisão Ágil', 'infográfico da Ouvidoria|para a gestão']];
         var claro = new T3.Color(COR.leve), cheio = new T3.Color(COR.tom3);
         var os = itens.map(function (d, i) {
-            var m = mat(COR.leve), ped = new T3.Group(); ped.position.x = d[0]; raiz.add(ped);
-            var fuste = por(ped, new T3.CylinderGeometry(1.14, 1.24, ALT, 48), m, 0, ALT / 2, 0);
-            var tampo = cil(ped, 1.3, .1, branco, 0, ALT + .05, 0);
+            var m = mat(COR.leve), ped = new T3.Group(); ped.position.x = P ? LUG[i][0] : d[0]; ped.position.y = P ? LUG[i][1] : 0; raiz.add(ped);
+            var fuste = por(ped, new T3.CylinderGeometry(1.14 * RP, 1.24 * RP, ALT, 48), m, 0, ALT / 2, 0);
+            var tampo = cil(ped, 1.3 * RP, .1, branco, 0, ALT + .05, 0);
             var g = new T3.Group(); ped.add(g);
-            var luz = por(ped, new T3.RingGeometry(1.3, 1.37, 56), new T3.MeshBasicMaterial({ color: COR.tom3, transparent: true, side: T3.DoubleSide, depthWrite: false }), 0, .02, 0, false);
+            var luz = por(ped, new T3.RingGeometry(1.3 * RP, 1.37 * RP, 56), new T3.MeshBasicMaterial({ color: COR.tom3, transparent: true, side: T3.DoubleSide, depthWrite: false }), 0, .02, 0, false);
             luz.rotation.x = -Math.PI / 2;
-            var r = c.rotulo(raiz, d[0], -.75, 1.2, [[d[2], 21, 800], [d[3], 15, 600]].concat(d[4].split('|').map(function (s) { return [s, 14, 500, COR.suave]; })));
+            var lado = P && i === 2;
+            var r = c.rotulo(raiz, P ? (lado ? -.45 : LUG[i][0]) : d[0], P ? LUG[i][1] + (lado ? .85 : -1.08) : -.75, P ? .4 : 1.2, [[d[2], P ? 18 : 21, 800], [d[3], P ? 14 : 15, 600]].concat(d[4].split('|').map(function (s) { return [s, P ? 13.5 : 14, 500, COR.suave]; })), lado ? 'e' : 'c');
             return { m: m, ped: ped, fuste: fuste, tampo: tampo, g: g, anda: d[1](g), luz: luz, r: r, i: i };
         });
         /* os três temas do subtítulo organizam a galeria */
-        var gs = [['Rede fortalecida', -5.1, 5.4, 0], ['Inovação', 0, 2.4, 2], ['Reconhecimento', 5.1, 5.4, 3]].map(function (q) {
+        var gs = [['Rede fortalecida', -5.1, 5.4, 0], ['Inovação', 0, 2.4, 2], ['Reconhecimento', 5.1, 5.4, 3]].map(function (q, i) {
+            var yt = P ? [12.55, 7.75, 4.75][i] : 4.75;
             return {
-                r: c.rotulo(raiz, q[1], 4.75, 0, [[q[0], 30, 800, COR.marca]]), i: q[3], w: q[2],
-                b: por(raiz, new T3.BoxGeometry(1, .05, .05), azul, q[1], 4.3, 0, false)
+                r: c.rotulo(raiz, P ? -3.8 : q[1], yt, 0, [[q[0], P ? 20 : 30, 800, COR.marca]], P ? 'e' : 'c'), i: q[3], w: P ? 7.6 : q[2],
+                b: por(raiz, new T3.BoxGeometry(1, P ? .03 : .05, P ? .03 : .05), azul, P ? 0 : q[1], yt - (P ? .33 : .45), 0, false)
             };
         });
         return function (ms) {
@@ -1013,29 +1073,32 @@
     function rota(raiz, c) {
         var ps = [[-5.4, 'Monitorar de perto', 'SES, DF Legal, SEE e DETRAN', 'concentram a alta da demanda', 3], [0, 'Levar boas práticas', 'de DF Legal, DETRAN, PMDF', 'e NOVACAP aos órgãos em alerta', 3.75],
             [5.4, 'Ampliar a pesquisa', 'contatar o cidadão logo', 'após a resposta', 4.5]];
-        var Z = -1.2, curva = new T3.CatmullRomCurve3([[-8.4, 2.5], [-7, 2.6], [-5.4, 3], [-2.7, 3.15], [0, 3.75], [2.7, 3.95], [5.4, 4.5], [7, 4.75], [8.2, 5.2]]
+        var P = c.P, YP = [8.3, 5.6, 2.9], NX = -3.15;
+        var Z = P ? 0 : -1.2, curva = new T3.CatmullRomCurve3(P ? [[-3.6, 9.8], [NX, 8.3], [-3.55, 6.95], [NX, 5.6], [-2.8, 4.25], [NX, 2.9], [-3.2, .7]].map(function (p) { return new T3.Vector3(p[0], p[1], 0); }) : [[-8.4, 2.5], [-7, 2.6], [-5.4, 3], [-2.7, 3.15], [0, 3.75], [2.7, 3.95], [5.4, 4.5], [7, 4.75], [8.2, 5.2]]
             .map(function (p, i) { return new T3.Vector3(p[0], p[1], Z + Math.sin(i * 1.5) * (i % 2 ? .5 : 0)); }));
         por(raiz, new T3.TubeGeometry(curva, 160, .06, 8), mat(COR.cinza), 0, 0, 0);
         var gt = new T3.TubeGeometry(curva, 300, .11, 10);
         por(raiz, gt, mat(COR.medio), 0, 0, 0).frustumCulled = false;
         /* parâmetro (por comprimento) mais próximo de cada parada */
-        var Ls = ps.map(function (p) {
+        var Ls = ps.map(function (p, i) {
             var m = 0, d = 1e9;
-            for (var u = 0; u <= 1; u += .002) { var q = Math.abs(curva.getPointAt(u).x - p[0]); if (q < d) { d = q; m = u; } }
+            for (var u = 0; u <= 1; u += .002) { var at = curva.getPointAt(u), q = P ? Math.abs(at.y - YP[i]) : Math.abs(at.x - p[0]); if (q < d) { d = q; m = u; } }
             return m;
         }).concat([1]);
         var fim = curva.getPointAt(1);
-        cil(raiz, .04, 1, mat(COR.tinta), fim.x, fim.y + .5, fim.z);
-        var band = por(raiz, new T3.BoxGeometry(.7, .4, .04), mat(COR.apoio), fim.x + .37, fim.y + .78, fim.z);
-        c.rotulo(raiz, fim.x - .25, fim.y + .65, fim.z, [['4º trimestre', 17, 700, COR.apoio]], 'd');
+        cil(raiz, .04, 1, mat(COR.tinta), fim.x, fim.y + (P ? .2 : .5), fim.z);
+        var band = por(raiz, new T3.BoxGeometry(.7, .4, .04), mat(COR.apoio), fim.x + .37, fim.y + (P ? .5 : .78), fim.z);
+        c.rotulo(raiz, fim.x + (P ? 1 : -.25), fim.y + (P ? .4 : .65), fim.z, [['4º trimestre', 17, 700, COR.apoio]], P ? 'e' : 'd');
         var apag = new T3.Color(COR.rota), acesa = new T3.Color(COR.marca);
         var cs = ps.map(function (p, i) {
             var m = mat(COR.rota), mp = mat(COR.rota, { roughness: .3 });
-            barra(raiz, 5, 1.75, .9, m, p[0], .02, .9, .14);
-            cil(raiz, .045, p[4] - 1.8, mat(COR.metal), p[0], (p[4] + 1.75) / 2, Z);
-            esf(raiz, .42, mp, p[0], p[4], Z);
-            var n = c.rotulo(raiz, p[0], p[4], Z, [[String(i + 1), 19, 800]]);
-            var r = c.rotulo(raiz, p[0], .9, 1.36, [[(i + 1) + '. ' + p[1], 27, 800], [p[2], 16, 600], [p[3], 16, 600]]);
+            var nx = P ? NX : p[0], ny = P ? YP[i] : p[4];
+            if (P) barra(raiz, 5.95, 2.1, .6, m, .92, ny - 1.05, 0, .14);
+            else barra(raiz, 5, 1.75, .9, m, p[0], .02, .9, .14);
+            if (!P) cil(raiz, .045, p[4] - 1.8, mat(COR.metal), p[0], (p[4] + 1.75) / 2, Z);
+            esf(raiz, .42, mp, nx, ny, Z);
+            var n = c.rotulo(raiz, nx, ny, Z, [[String(i + 1), 19, 800]]);
+            var r = P ? c.rotulo(raiz, .92, ny, .32, [[p[1], 21, 800], [p[2], 15, 600], [p[3], 15, 600]]) : c.rotulo(raiz, p[0], .9, 1.36, [[(i + 1) + '. ' + p[1], 27, 800], [p[2], 16, 600], [p[3], 16, 600]]);
             return { m: m, mp: mp, n: n, r: r, k: 0 };
         });
         var marc = esf(raiz, .22, mat(COR.apoio, { roughness: .25 }), 0, 0, 0);
@@ -1045,7 +1108,7 @@
             tr.forEach(function (q) { if (t >= q[0]) L = lerp(q[2], q[3], eS(seg(t, q[0], q[1]))); });
             L *= 1 - eS(some);
             gt.setDrawRange(0, Math.floor(300 * L) * 60);
-            curva.getPointAt(cl(L), marc.position); marc.position.z += .5; marc.position.y += .62 + Math.sin(ms / 300) * .05;
+            curva.getPointAt(cl(L), marc.position); marc.position.z += .5; if (P) { marc.position.x += .62; marc.position.y += Math.sin(ms / 300) * .05; } else marc.position.y += .62 + Math.sin(ms / 300) * .05;
             band.rotation.y = Math.sin(ms / 500) * .25;
             cs.forEach(function (o, i) {
                 o.k += ((L >= Ls[i] - .004 ? 1 : 0) - o.k) * .1;
@@ -1058,19 +1121,19 @@
 
     var capa = { chao: false, pos: [0, 0, 17], alvo: [0, 0, 0], desce: 0, balanco: .12 };
     cena('bg-capa', capa, esferas);
-    cena('st-vozes', { cel: [.12, .25, .51, .87] }, vozes);
-    cena('st-painel', { cel: [.07, .27, .94, .88], balanco: .13 }, tanques);
-    cena('st-horta', { cel: [.06, .3, .96, .88], balanco: .16 }, horta);
-    cena('st-esteira', { cel: [.05, .26, .98, .8], balanco: .13, alvo: [0, 2.2, 0] }, esteira);
-    cena('st-filas', { cel: [.02, .25, .98, .92], balanco: .13, pos: [0, 6.4, 17] }, filas);
-    cena('st-cidade', { cel: [.03, .28, .99, .84], balanco: .2 }, cidade);
-    cena('st-sopa', { cel: [.06, .32, .95, .84], balanco: .13, alvo: [0, 2.4, 0] }, baloes);
-    cena('st-portas', { cel: [.05, .5, .98, .85], balanco: .13 }, portas);
-    cena('st-cesta', { cel: [.06, .28, .95, .86], balanco: .13, alvo: [0, 2.3, 0] }, cestas);
-    cena('st-termo', { cel: [.04, .18, .98, .78], balanco: .13, alvo: [0, 2.1, 0] }, termos);
-    cena('st-sismo', { cel: [.04, .23, .96, .9], balanco: .13, pos: [-3.6, 6.6, 16.6], alvo: [0, 2.5, 0] }, sismo);
-    cena('st-muro', { cel: [.08, .43, .95, .83, .55], balanco: .12, alvo: [0, 2.1, 0] }, galeria);
-    cena('st-rota', { cel: [.06, .08, .98, .8], balanco: .1 }, rota);
+    cena('st-vozes', { cel: 10.6 }, vozes);
+    cena('st-painel', { cel: 10.8, balanco: .13 }, tanques);
+    cena('st-horta', { cel: 11.4, balanco: .16 }, horta);
+    cena('st-esteira', { cel: 10, balanco: .13, alvo: [0, 2.2, 0] }, esteira);
+    cena('st-filas', { cel: 11.5, balanco: .13, pos: [0, 6.4, 17] }, filas);
+    cena('st-cidade', { cel: 10, balanco: .2 }, cidade);
+    cena('st-sopa', { cel: 11.7, balanco: .13, alvo: [0, 2.4, 0] }, baloes);
+    cena('st-portas', { cel: 9.3, balanco: .13 }, portas);
+    cena('st-cesta', { cel: 12.2, balanco: .13, alvo: [0, 2.3, 0] }, cestas);
+    cena('st-termo', { cel: 10.8, balanco: .13, alvo: [0, 2.1, 0] }, termos);
+    cena('st-sismo', { cel: 10.3, balanco: .13, pos: [-3.6, 6.6, 16.6], alvo: [0, 2.5, 0] }, sismo);
+    cena('st-muro', { cel: 12.9, balanco: .12, alvo: [0, 2.1, 0] }, galeria);
+    cena('st-rota', { cel: 10.2, balanco: .1 }, rota);
     cena('bg-fim', capa, esferas);
     requestAnimationFrame(laco);
 })();

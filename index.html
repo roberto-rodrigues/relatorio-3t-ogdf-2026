@@ -407,7 +407,8 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
 }
 /* @MIRA:RESPONSIVE:END */
 
-/* ---------- celular: cena em cima (ou ao lado), números em texto ---------- */
+/* ---------- celular: a cena em pé traz os dados dentro dela (html.tres-d).
+   A tabela .dados é a reserva: só aparece em aparelho sem WebGL ---------- */
 .dados { display: none; }
 @media (orientation: portrait) and (max-width: 900px), (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
   html { scroll-snap-type: none; scroll-padding-top: 0; }
@@ -422,6 +423,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
   .slide-centro { padding: 32px 24px; }
   .slide-centro p, .slide-centro .marca, .slide-main .titulo p { text-wrap: balance; }
   h1 .accent { white-space: nowrap; }
+  h2 .accent { display: inline-block; text-wrap: balance; }
   .slide-centro .marca { letter-spacing: .14em; line-height: 1.6; }
   .slide-main { height: auto; justify-content: center; gap: 18px; padding: 28px max(18px, env(safe-area-inset-right)) 28px max(18px, env(safe-area-inset-left)); }
   .slide-main .titulo { margin: 0; }
@@ -429,10 +431,9 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
   .slide-main .titulo p { font-size: 16px; line-height: 1.4; }
   .slide-main .anim-stage {
     position: relative; inset: auto; flex: 0 0 auto; width: calc(100% + 24px); max-width: none !important; margin: 0 -12px;
-    height: auto !important; aspect-ratio: var(--ar, 1.78) !important; max-height: 46vh;
+    height: auto !important; aspect-ratio: var(--ar, 1.78) !important;
   }
   .slide-centro ~ .anim-stage, .anim-stage:first-child { aspect-ratio: auto !important; height: 100% !important; max-width: none !important; }
-  .rotulos3d { display: none; }
 
   .dados { display: block; width: 100%; max-width: 620px; margin: 0 auto; color: var(--ink); font-size: 16px; line-height: 1.35; }
   .dados > * + * { margin-top: 14px; }
@@ -452,6 +453,9 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
   .dados i { position: absolute; left: 0; top: .78em; width: 11px; height: 11px; border-radius: 3px; }
   .dados td.texto { white-space: normal; }
   .dados .nota { font-size: 14px; line-height: 1.45; }
+  .tres-d .slide-main .anim-stage { width: min(calc(100% + 24px), 640px); align-self: center; }
+  .tres-d .dados > :not(.nota) { display: none; }
+  .tres-d .dados .nota { margin: 0; text-align: center; text-wrap: balance; }
   .dados h3 { font-size: 19px; color: var(--accent); }
   .dados h3 + ul { margin-top: 6px; }
   .dados ul { list-style: none; }
@@ -461,11 +465,17 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
   .dados ol li::marker { color: var(--accent); font-weight: 800; }
   .dados ol small { font-size: 16px; }
 }
+/* tablet em pé: textos acompanham o tamanho da cena */
+@media (orientation: portrait) and (min-width: 600px) and (max-width: 900px) {
+  .slide-main .titulo p { font-size: 22px; }
+  .dados .nota { font-size: 18px; }
+  .tres-d .slide-main .anim-stage { width: 600px; }
+}
 @media (orientation: portrait) and (max-width: 380px) {
   .dados table { font-size: 15px !important; }
   .dados th, .dados td { padding-left: 7px; }
 }
-/* celular deitado: cena à esquerda, título e números à direita */
+/* celular deitado: título à esquerda, cena com os dados à direita */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 1000px) {
   h1 { font-size: 40px; }
   h2 { font-size: 24px; }
@@ -474,6 +484,10 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
   .slide-main .titulo, .slide-main .titulo h2 { grid-column: 2; text-align: left; }
   .slide-main .anim-stage { grid-column: 1; grid-row: 1 / 3; width: 100%; margin: 0; position: sticky; top: 18vh; align-self: start; margin-top: 14vh; max-height: 76vh; }
   .slide-main .dados { grid-column: 2; }
+  .tres-d .slide-main { grid-template-columns: 1fr minmax(0, 400px); }
+  .tres-d .slide-main .titulo { grid-column: 1; grid-row: 1; align-self: start; position: sticky; top: 22vh; margin-top: 10vh; }
+  .tres-d .slide-main .anim-stage { grid-column: 2; grid-row: 1; width: 100%; max-height: none; position: relative; top: auto; margin: 0; }
+  .tres-d .slide-main .dados { grid-column: 2; grid-row: 2; }
   .dados table, .dados .chave, .dados { font-size: 15px !important; }
   .dados th, .dados td { padding-top: 5px; padding-bottom: 5px; }
   .dados .chave strong { font-size: 30px; }
@@ -544,7 +558,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
                 <tr><th scope="row">Denúncia</th><td>2.757</td><td>2.570</td><td>−6,8%</td></tr>
                 <tr><th scope="row">Informação</th><td>835</td><td>436</td><td>−47,8%</td></tr>
                 <tr><th scope="row">Sugestão</th><td>424</td><td>206</td><td>−51,4%</td></tr>
-            </tbody></table><p class="nota">Plantas na mesma ordem da tabela. Tracejado: altura de 2025.</p>
+            </tbody></table><p class="nota">Reclamação foi o único tipo que cresceu.</p>
         </div>
     </div>
 </section>
@@ -580,7 +594,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
                 <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-tom-2)"></i>DF Legal<small>fiscalização de ambulantes</small></th><td>6.958</td><td>11.579</td><td>+66,4%</td></tr>
                 <tr class="forte"><th scope="row" class="cor"><i style="background:var(--mira-tom-3)"></i>SEE<small>cartão uniforme escolar</small></th><td>5.861</td><td>7.302</td><td>+24,6%</td></tr>
                 <tr><th scope="row" class="cor"><i style="background:var(--mira-3d-apoio-suave)"></i>DETRAN<small>autarquia; fiscalização de trânsito</small></th><td>4.301</td><td>6.127</td><td>+42,5%</td></tr>
-            </tbody></table><p class="nota">Na cena, as barras cinza são de 2025.</p>
+            </tbody></table><p class="nota">Barras cinza: 2025. Barras coloridas: 2026.</p>
         </div>
     </div>
 </section>
@@ -624,7 +638,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
                 <tr><th scope="row">Sistema</th><td>78%</td><td>73%</td><td><b class="q">−5 p.p.</b></td></tr>
                 <tr><th scope="row">Resposta</th><td>74%</td><td>72%</td><td><b class="q">−2 p.p.</b></td></tr>
                 <tr><th scope="row">Resolutividade</th><td>36%</td><td>30%</td><td><b class="q">−6 p.p.</b></td></tr>
-            </tbody></table><p class="nota">Balões na mesma ordem da tabela; o anel marca 2025. Em 2026 responderam 17,4% menos cidadãos (−682 por indicador), o que também pesa na queda.</p>
+            </tbody></table><p class="nota">Anel: 2025. Balão: 2026. Em 2026 responderam 17,4% menos cidadãos (−682 por indicador), o que também pesa na queda.</p>
         </div>
     </div>
 </section>
@@ -659,7 +673,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
                 <tr><th scope="row">DETRAN</th><td>19,2%</td><td><b>14,5%</b></td><td>+42,5%</td></tr>
                 <tr><th scope="row">PMDF</th><td>9,4%</td><td><b>6,2%</b></td><td>+13,6%</td></tr>
                 <tr><th scope="row">NOVACAP</th><td>27,5%</td><td><b>19,2%</b></td><td>+2,0%</td></tr>
-            </tbody></table><p class="nota">Cestas na mesma ordem da tabela. Barra azul: 2026; marcador escuro: 2025.</p>
+            </tbody></table><p class="nota">Barra azul: 2026. Marcador escuro: 2025.</p>
         </div>
     </div>
 </section>
@@ -678,7 +692,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
                 <tr><th scope="row">Riacho Fundo II<small>Administração Regional</small></th><td>9,0</td><td><b class="q">15,4</b></td></tr>
                 <tr><th scope="row">ADASA<small>+3,8 dias</small></th><td>10,0</td><td><b class="q">13,8</b></td></tr>
                 <tr><th scope="row">DER<small>+3,2 dias</small></th><td>8,6</td><td><b class="q">11,8</b></td></tr>
-            </tbody></table><p class="nota">Média da rede: 9,7 dias. Termômetros na mesma ordem da tabela; o anel marca 2025. E 6 das 10 Administrações Regionais mais demandadas responderam acima de 10 dias.</p>
+            </tbody></table><p class="nota">Anel: 2025. A parte vermelha é o que subiu. E 6 das 10 Administrações Regionais mais demandadas responderam acima de 10 dias.</p>
         </div>
     </div>
 </section>
@@ -699,7 +713,7 @@ img, svg, video, canvas, iframe, table, pre { max-width: 100%; }
                 <tr><th scope="row">Feiras agrícolas<small>7 a 13 set</small></th><td>19</td></tr>
                 <tr><th scope="row">Construção irregular em área pública<small>14 a 20 set</small></th><td>17</td></tr>
                 <tr><th scope="row">Visitação no zoológico<small>28 set a 4 out</small></th><td>30</td></tr>
-            </tbody></table><p class="nota">Picos na mesma ordem da tabela. Escala comprimida para os menores aparecerem.</p>
+            </tbody></table><p class="nota">Registros na semana do pico. Escala comprimida para os menores aparecerem.</p>
         </div>
     </div>
 </section>
